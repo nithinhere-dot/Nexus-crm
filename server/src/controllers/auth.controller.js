@@ -1,4 +1,9 @@
-import { registerUser } from "../services/auth.service.js";
+import {
+  registerUser,
+  loginUser,
+} from "../services/auth.service.js";
+
+import { env } from "../config/env.js";
 
 export const register = async (req, res) => {
   const user = await registerUser(req.body);
@@ -6,6 +11,26 @@ export const register = async (req, res) => {
   res.status(201).json({
     status: "success",
     message: "Account created successfully",
+    data: {
+      user,
+    },
+  });
+};
+
+
+export const login = async (req, res) => {
+  const { user, accessToken } = await loginUser(req.body);
+
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 15 * 60 * 1000,
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "Login successful",
     data: {
       user,
     },

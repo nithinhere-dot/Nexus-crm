@@ -1,5 +1,6 @@
 import User from "../models/user.js";
 import { verifyPassword } from "./password.service.js";
+import { generateAccessToken } from "./token.service.js";
 
 export const registerUser = async ({ name, email, password }) => {
   const existingUser = await User.findOne({ email });
@@ -46,10 +47,15 @@ export const loginUser = async ({ email, password }) => {
     throw error;
   }
 
+  const accessToken = generateAccessToken(user._id);
+
   return {
-    id: user._id,
-    name: user.name,
-    email: user.email,
-    isEmailVerified: user.isEmailVerified,
+    user: {
+      id: user._id,
+      name: user.name,
+      email: user.email,
+      isEmailVerified: user.isEmailVerified,
+    },
+    accessToken,
   };
 };

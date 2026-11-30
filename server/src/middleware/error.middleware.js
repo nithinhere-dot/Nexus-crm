@@ -1,7 +1,24 @@
+
 import logger from "../config/logger.js";
 
 const errorHandler = (err, req, res, next) => {
-  logger.error(
+  // Convert MongoDB duplicate-key errors into HTTP 409.
+  if (err.code === 11000) {
+    err.statusCode = 409;
+    err.message = "Email is already registered";
+  }
+
+  const statusCode =
+    Number.isInteger(err.statusCode) &&
+    err.statusCode >= 400 &&
+    err.statusCode < 500
+      ? err.statusCode
+      : 500;
+
+  // Log expected client errors as warnings, unexpected errors as errors.
+  const log = statusCode < 500 ? logger.warn.bind(logger) : logger.error.bind(logger);
+
+  log(
     {
       err,
       method: req.method,
@@ -10,14 +27,10 @@ const errorHandler = (err, req, res, next) => {
     "Request failed"
   );
 
-  const statusCode = err.statusCode || 500;
-
   res.status(statusCode).json({
     status: "error",
     message:
-      statusCode === 500
-        ? "Internal server error"
-        : err.message,
+      statusCode < 500 ? err.message : "Internal server error",
   });
 };
 

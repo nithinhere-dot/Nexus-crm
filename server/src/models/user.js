@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { hashPassword } from "../services/password.service.js";
 
 const userSchema = new mongoose.Schema(
   {
@@ -36,6 +37,13 @@ const userSchema = new mongoose.Schema(
     timestamps: true,
   }
 );
+  userSchema.pre("save", async function () {
+    if (!this.isModified("password")) {
+      return;
+    }
+
+    this.password = await hashPassword(this.password);
+  });
 
 const User = mongoose.model("User", userSchema);
 

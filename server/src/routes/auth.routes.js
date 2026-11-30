@@ -9,7 +9,11 @@ import {
 import {
   register,
   login,
+  getMe,
+  logout,
 } from "../controllers/auth.controller.js";
+
+import authenticate from "../middleware/auth.middleware.js";
 
 const router = Router();
 
@@ -24,5 +28,17 @@ router.post(
   validate(loginSchema),
   login
 );
+
+router.get("/protected", authenticate, (req, res) => {
+  res.status(200).json({
+    status: "success",
+    message: "You are authenticated",
+    userId: req.user.id,
+  });
+});
+
+router.get("/me", authenticate, getMe);
+
+router.post("/logout", logout);
 
 export default router;

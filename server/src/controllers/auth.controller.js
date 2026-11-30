@@ -1,6 +1,7 @@
 import {
   registerUser,
   loginUser,
+  getCurrentUser
 } from "../services/auth.service.js";
 
 import { env } from "../config/env.js";
@@ -34,5 +35,32 @@ export const login = async (req, res) => {
     data: {
       user,
     },
+  });
+};
+
+
+export const getMe = async (req, res) => {
+  const user = await getCurrentUser(req.user.id);
+
+  res.status(200).json({
+    status: "success",
+    data: {
+      user,
+    },
+  });
+};
+
+
+export const logout = async (req, res) => {
+  res.clearCookie("accessToken", {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/",
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "Logged out successfully",
   });
 };

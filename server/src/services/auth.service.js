@@ -59,3 +59,21 @@ export const loginUser = async ({ email, password }) => {
     accessToken,
   };
 };
+
+
+export const getCurrentUser = async (userId) => {
+  const user = await User.findById(userId);
+
+  if (!user || !user.isActive) {
+    const error = new Error("User account not found or inactive");
+    error.statusCode = 401;
+    throw error;
+  }
+
+  return {
+    id: user._id,
+    name: user.name,
+    email: user.email,
+    isEmailVerified: user.isEmailVerified,
+  };
+};

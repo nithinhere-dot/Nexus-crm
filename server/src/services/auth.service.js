@@ -1,6 +1,7 @@
 import User from "../models/user.js";
 import { verifyPassword } from "./password.service.js";
 import { generateAccessToken } from "./token.service.js";
+import { createRefreshToken } from "./refresh-token.service.js";
 
 export const registerUser = async ({ name, email, password }) => {
   const existingUser = await User.findOne({ email });
@@ -48,6 +49,7 @@ export const loginUser = async ({ email, password }) => {
   }
 
   const accessToken = generateAccessToken(user._id);
+  const refreshToken = await createRefreshToken(user._id);
 
   return {
     user: {
@@ -57,6 +59,7 @@ export const loginUser = async ({ email, password }) => {
       isEmailVerified: user.isEmailVerified,
     },
     accessToken,
+    refreshToken
   };
 };
 

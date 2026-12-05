@@ -49,7 +49,7 @@ export const loginUser = async ({ email, password }) => {
   }
 
   const accessToken = generateAccessToken(user._id);
-  const refreshToken = await createRefreshToken(user._id);
+  const { token: refreshToken } = await createRefreshToken(user._id);
 
   return {
     user: {

@@ -5,40 +5,59 @@ import { generateAccessToken } from "./token.service.js";
 import mongoose from "mongoose";
 
 
-// Generate a secure random refresh token
-export const generateRefreshToken = () => {
-  return randomBytes(64).toString("base64url");
-};
-
-// Convert the refresh token into a SHA-256 hash
-export const hashRefreshToken = (token) => {
-  return createHash("sha256")
-    .update(token)
-    .digest("hex");
-};
-
-
-export const createRefreshToken = async (userId, familyId = randomUUID()) => {
-  const token = generateRefreshToken();
-
-  const tokenHash = hashRefreshToken(token);
-
-  const expiresAt = new Date(
-    Date.now() + 7 * 24 * 60 * 60 * 1000
-  );
-
-  await RefreshToken.create({
-    user: userId,
-    tokenHash,
-    familyId,
-    expiresAt,
-  });
-
-  return {
-    token,
-    familyId,
+  // Generate a secure random refresh token
+  export const generateRefreshToken = () => {
+    return randomBytes(64).toString("base64url");
   };
-};
+
+  // Convert the refresh token into a SHA-256 hash
+  export const hashRefreshToken = (token) => {
+    return createHash("sha256")
+      .update(token)
+      .digest("hex");
+  };
+
+
+    class RefreshTokenReuseError extends Error {
+    constructor(familyId) {
+      super("Refresh token reuse detected");
+      this.name = "RefreshTokenReuseError";
+      this.familyId = familyId;
+      this.statusCode = 401;
+    }
+  }
+
+
+  export const createRefreshToken = async (
+    userId,
+    familyId = randomUUID(),
+    session = null
+  ) => {
+    const token = generateRefreshToken();
+    const tokenHash = hashRefreshToken(token);
+
+    const expiresAt = new Date(
+      Date.now() + 7 * 24 * 60 * 60 * 1000
+    );
+
+    await RefreshToken.create(
+      [
+        {
+          user: userId,
+          tokenHash,
+          familyId,
+          expiresAt,
+        },
+      ],
+      session ? { session } : {}
+    );
+
+    return {
+      token,
+      familyId,
+    };
+  };
+
 
 
 
@@ -56,14 +75,17 @@ export const findValidRefreshToken = async (token) => {
 
 
 
-export const findRefreshTokenByHash = async (token) => {
+export const findRefreshTokenByHash = async (token, session = null) => {
   const tokenHash = hashRefreshToken(token);
 
-  return RefreshToken.findOne({
-    tokenHash,
-  }).populate("user");
-};
+  const query = RefreshToken.findOne({ tokenHash }).populate("user");
 
+  if (session) {
+    query.session(session);
+  }
+
+  return query;
+};
 
 
 export const rotateRefreshToken = async (token) => {
@@ -73,7 +95,7 @@ export const rotateRefreshToken = async (token) => {
 
   try {
     await session.withTransaction(async () => {
-      const storedToken = await findRefreshTokenByHash(token);
+      const storedToken = await findRefreshTokenByHash(token, session);
 
       if (!storedToken) {
         const error = new Error("Invalid refresh token");
@@ -82,11 +104,7 @@ export const rotateRefreshToken = async (token) => {
       }
 
       if (storedToken.revokedAt) {
-        await revokeTokenFamily(storedToken.familyId, session);
-
-        const error = new Error("Refresh token reuse detected");
-        error.statusCode = 401;
-        throw error;
+        throw new RefreshTokenReuseError(storedToken.familyId);
       }
 
       if (storedToken.expiresAt <= new Date()) {
@@ -100,7 +118,7 @@ export const rotateRefreshToken = async (token) => {
         error.statusCode = 401;
         throw error;
       }
-
+      //revoking the old refresh token and creating a new one in a transaction to prevent reuse
       const revokedToken = await RefreshToken.findOneAndUpdate(
         {
           _id: storedToken._id,
@@ -116,9 +134,7 @@ export const rotateRefreshToken = async (token) => {
       );
 
       if (!revokedToken) {
-        const error = new Error("Refresh token already used");
-        error.statusCode = 401;
-        throw error;
+        throw new RefreshTokenReuseError(storedToken.familyId);
       }
 
       const { token: newRefreshToken } = await createRefreshToken(
@@ -134,6 +150,12 @@ export const rotateRefreshToken = async (token) => {
         refreshToken: newRefreshToken,
       };
     });
+  } catch (error) {
+    if (error instanceof RefreshTokenReuseError) {
+      await revokeTokenFamily(error.familyId);
+    }
+
+    throw error;
   } finally {
     await session.endSession();
   }
@@ -143,26 +165,18 @@ export const rotateRefreshToken = async (token) => {
 
 
 
-export const revokeTokenFamily = async (familyId) => {
-  await RefreshToken.updateMany(
-    {
-      familyId,
-      revokedAt: null,
-    },
-    {
-      $set: { revokedAt: new Date() },
-    }
-  );
-};
+  export const revokeTokenFamily = async (familyId, session = null) => {
+    await RefreshToken.updateMany(
+      { familyId, revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+      session ? { session } : {}
+    );
+  };
 
-export const revokeAllUserTokens = async (userId) => {
-  await RefreshToken.updateMany(
-    {
-      user: userId,
-      revokedAt: null,
-    },
-    {
-      $set: { revokedAt: new Date() },
-    }
-  );
-};
+  export const revokeAllUserTokens = async (userId, session = null) => {
+    await RefreshToken.updateMany(
+      { user: userId, revokedAt: null },
+      { $set: { revokedAt: new Date() } },
+      session ? { session } : {}
+    );
+  };

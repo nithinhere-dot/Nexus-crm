@@ -11,6 +11,7 @@ import {
   login,
   getMe,
   logout,
+  refresh,
 } from "../controllers/auth.controller.js";
 
 import authenticate from "../middleware/auth.middleware.js";
@@ -36,6 +37,8 @@ router.get("/protected", authenticate, (req, res) => {
     userId: req.user.id,
   });
 });
+
+router.post("/refresh", refresh);
 
 router.get("/me", authenticate, getMe);
 

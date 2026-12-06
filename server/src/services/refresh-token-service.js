@@ -1,6 +1,5 @@
-import { createHash, randomBytes } from "node:crypto";
-import RefreshToken from "../models/RefreshToken.js";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
+import RefreshToken from "../models/RefreshToken.js";
 import { generateAccessToken } from "./token.service.js";
 import mongoose from "mongoose";
 
@@ -57,21 +56,6 @@ import mongoose from "mongoose";
       familyId,
     };
   };
-
-
-
-
-export const findValidRefreshToken = async (token) => {
-  const tokenHash = hashRefreshToken(token);
-
-  const storedToken = await RefreshToken.findOne({
-    tokenHash,
-    expiresAt: { $gt: new Date() },
-    revokedAt: null,
-  }).populate("user");
-
-  return storedToken;
-};
 
 
 

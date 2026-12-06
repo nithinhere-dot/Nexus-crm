@@ -3,8 +3,9 @@ import {
   loginUser,
   getCurrentUser
 } from "../services/auth.service.js";
-
 import { env } from "../config/env.js";
+import { rotateRefreshToken } from "../services/refresh-token.service.js";
+
 
 export const register = async (req, res) => {
   const user = await registerUser(req.body);
@@ -70,5 +71,41 @@ export const logout = async (req, res) => {
   res.status(200).json({
     status: "success",
     message: "Logged out successfully",
+  });
+};
+
+
+export const refresh = async (req, res) => {
+  const refreshToken = req.cookies?.refreshToken;
+
+  if (!refreshToken) {
+    return res.status(401).json({
+      status: "error",
+      message: "Refresh token is required",
+    });
+  }
+
+  const { accessToken, refreshToken: newRefreshToken } =
+    await rotateRefreshToken(refreshToken);
+
+  res.cookie("accessToken", accessToken, {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 15 * 60 * 1000,
+    path: "/",
+  });
+
+  res.cookie("refreshToken", newRefreshToken, {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+    path: "/api/v1/auth",
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "Tokens refreshed successfully",
   });
 };

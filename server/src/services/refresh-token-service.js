@@ -164,3 +164,13 @@ export const rotateRefreshToken = async (token) => {
       session ? { session } : {}
     );
   };
+
+  export const revokeRefreshToken = async (token) => {
+  const storedToken = await findRefreshTokenByHash(token);
+
+  if (!storedToken) {
+    return;
+  }
+
+  await revokeTokenFamily(storedToken.familyId);
+};

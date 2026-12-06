@@ -4,7 +4,10 @@ import {
   getCurrentUser
 } from "../services/auth.service.js";
 import { env } from "../config/env.js";
-import { rotateRefreshToken } from "../services/refresh-token.service.js";
+import {
+  rotateRefreshToken,
+  revokeRefreshToken,
+} from "../services/refresh-token.service.js";
 
 
 export const register = async (req, res) => {
@@ -61,11 +64,24 @@ export const getMe = async (req, res) => {
 
 
 export const logout = async (req, res) => {
+  const refreshToken = req.cookies?.refreshToken;
+
+  if (refreshToken) {
+    await revokeRefreshToken(refreshToken);
+  }
+
   res.clearCookie("accessToken", {
     httpOnly: true,
     secure: env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
+  });
+
+  res.clearCookie("refreshToken", {
+    httpOnly: true,
+    secure: env.NODE_ENV === "production",
+    sameSite: "lax",
+    path: "/api/v1/auth",
   });
 
   res.status(200).json({

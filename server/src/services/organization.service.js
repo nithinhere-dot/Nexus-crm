@@ -1,0 +1,79 @@
+
+import mongoose from "mongoose";
+
+import Organization from "../models/Organization.js";
+import Membership from "../models/Membership.js";
+import { generateUniqueSlug } from "./slug.service.js";
+
+const MAX_ATTEMPTS = 3;
+
+const isSlugDuplicateError = (error) => {
+  return (
+    error.code === 11000 &&
+    (error.keyPattern?.slug || error.keyValue?.slug)
+  );
+};
+
+export const createOrganization = async ({ name, userId }) => {
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+    // Find an available slug before starting the transaction.
+    const slug = await generateUniqueSlug(name);
+
+    const session = await mongoose.startSession();
+
+    try {
+      let createdOrganization;
+
+      await session.withTransaction(async () => {
+        const [organization] = await Organization.create(
+          [
+            {
+              name,
+              slug,
+              createdBy: userId,
+            },
+          ],
+          { session }
+        );
+
+        await Membership.create(
+          [
+            {
+              user: userId,
+              organization: organization._id,
+              role: "owner",
+              status: "active",
+            },
+          ],
+          { session }
+        );
+
+        createdOrganization = organization;
+      });
+
+      return {
+        id: createdOrganization._id,
+        name: createdOrganization.name,
+        slug: createdOrganization.slug,
+        createdBy: createdOrganization.createdBy,
+        createdAt: createdOrganization.createdAt,
+      };
+    } catch (error) {
+      // Retry only when the slug conflicts with another organization.
+      if (!isSlugDuplicateError(error)) {
+        throw error;
+      }
+
+      if (attempt === MAX_ATTEMPTS) {
+        const retryError = new Error(
+          "Unable to generate a unique organization slug. Please try again."
+        );
+
+        retryError.statusCode = 503;
+        throw retryError;
+      }
+    } finally {
+      await session.endSession();
+    }
+  }
+};

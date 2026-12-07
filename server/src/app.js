@@ -6,6 +6,7 @@ import pinoHttp from "pino-http";
 import logger from "./config/logger.js";
 import authRoutes from "./routes/auth.routes.js";
 import errorHandler from "./middleware/error.middleware.js";
+import organizationRoutes from "./routes/organization.routes.js";
 import cookieParser from "cookie-parser";
 
 const app = express();
@@ -32,6 +33,9 @@ app.use(express.json());
 app.use(cookieParser());
 
 app.use("/api/v1/auth", authRoutes);
+
+app.use("/api/v1/organizations", organizationRoutes);
+
 
 app.use(errorHandler);
 

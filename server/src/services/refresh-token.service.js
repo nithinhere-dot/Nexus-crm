@@ -127,7 +127,7 @@ export const rotateRefreshToken = async (token) => {
         session
       );
 
-      const newAccessToken = generateAccessToken(storedToken.user._id);
+      const newAccessToken = generateAccessToken(storedToken.user._id, storedToken.familyId);
 
       result = {
         accessToken: newAccessToken,
@@ -173,4 +173,16 @@ export const rotateRefreshToken = async (token) => {
   }
 
   await revokeTokenFamily(storedToken.familyId);
+};
+
+
+export const isSessionActive = async (userId, familyId) => {
+  const activeSession = await RefreshToken.exists({
+    user: userId,
+    familyId,
+    revokedAt: null,
+    expiresAt: { $gt: new Date() },
+  });
+
+  return Boolean(activeSession);
 };

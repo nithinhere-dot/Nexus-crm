@@ -48,8 +48,14 @@ export const loginUser = async ({ email, password }) => {
     throw error;
   }
 
-  const accessToken = generateAccessToken(user._id);
-  const { token: refreshToken } = await createRefreshToken(user._id);
+  if (!user.isActive) {
+  const error = new Error("Invalid email or password");
+  error.statusCode = 401;
+  throw error;
+  }
+
+  const { token: refreshToken ,familyId} = await createRefreshToken(user._id);
+  const accessToken = generateAccessToken(user._id,familyId);
 
   return {
     user: {

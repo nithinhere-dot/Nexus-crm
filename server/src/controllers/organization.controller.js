@@ -1,5 +1,7 @@
 
-import { createOrganization } from "../services/organization.service.js";
+import { createOrganization,
+        getUserOrganizations,
+ } from "../services/organization.service.js";
 
 export const create = async (req, res) => {
   const organization = await createOrganization({
@@ -15,3 +17,17 @@ export const create = async (req, res) => {
     },
   });
 };
+
+
+export const getMyOrganizations = async (req, res) => {
+  const organizations = await getUserOrganizations(req.user.id);
+
+  res.status(200).json({
+    status: "success",
+    message: "Organizations retrieved successfully",
+    data: {
+      organizations,
+    },
+  });
+};
+

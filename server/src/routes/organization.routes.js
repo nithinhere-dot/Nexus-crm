@@ -4,7 +4,10 @@ import { Router } from "express";
 import authenticate from "../middleware/auth.middleware.js";
 import validate from "../middleware/validate.middleware.js";
 import { createOrganizationSchema } from "../validators/organization.validator.js";
-import { create } from "../controllers/organization.controller.js";
+import { 
+    create,
+    getMyOrganizations,
+} from "../controllers/organization.controller.js";
 
 const router = Router();
 
@@ -14,5 +17,7 @@ router.post(
   validate(createOrganizationSchema),
   create
 );
+
+router.get("/", authenticate, getMyOrganizations);
 
 export default router;

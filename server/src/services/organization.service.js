@@ -77,3 +77,26 @@ export const createOrganization = async ({ name, userId }) => {
     }
   }
 };
+
+
+
+export const getUserOrganizations = async (userId) => {
+  const memberships = await Membership.find({
+    user: userId,
+    status: "active",
+  }).populate({
+    path: "organization",
+    match: { isActive: true },
+    select: "name slug createdAt",
+  });
+
+  return memberships
+    .filter((membership) => membership.organization)
+    .map((membership) => ({
+      id: membership.organization._id,
+      name: membership.organization.name,
+      slug: membership.organization.slug,
+      role: membership.role,
+      joinedAt: membership.createdAt,
+    }));
+};

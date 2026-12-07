@@ -7,6 +7,7 @@ import { createOrganizationSchema } from "../validators/organization.validator.j
 import { 
     create,
     getMyOrganizations,
+    getOrganization,
 } from "../controllers/organization.controller.js";
 
 const router = Router();
@@ -19,5 +20,7 @@ router.post(
 );
 
 router.get("/", authenticate, getMyOrganizations);
+
+router.get("/:organizationId", authenticate, getOrganization);
 
 export default router;

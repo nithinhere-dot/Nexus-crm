@@ -33,3 +33,7 @@ curl -i -X POST http://localhost:5000/api/v1/auth/register \
   //logout the user
   curl -i -b cookies.txt -c cookies.txt \
   -X POST http://localhost:5000/api/v1/auth/logout
+
+  //get the organizations for the user
+  curl -i -b cookies.txt \
+  http://localhost:5000/api/v1/organizations

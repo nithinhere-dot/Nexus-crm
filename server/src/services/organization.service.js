@@ -100,3 +100,36 @@ export const getUserOrganizations = async (userId) => {
       joinedAt: membership.createdAt,
     }));
 };
+
+
+
+export const getOrganizationById = async (organizationId, userId) => {
+  const membership = await Membership.findOne({
+    organization: organizationId,
+    user: userId,
+    status: "active",
+  }).populate({
+    path: "organization",
+    match: { isActive: true },
+    select: "name slug createdBy isActive createdAt updatedAt",
+  });
+
+  if (!membership || !membership.organization) {
+    const error = new Error("Organization not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const organization = membership.organization;
+
+  return {
+    id: organization._id,
+    name: organization.name,
+    slug: organization.slug,
+    createdBy: organization.createdBy,
+    isActive: organization.isActive,
+    role: membership.role,
+    createdAt: organization.createdAt,
+    updatedAt: organization.updatedAt,
+  };
+};

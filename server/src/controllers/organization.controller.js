@@ -1,6 +1,7 @@
 
 import { createOrganization,
         getUserOrganizations,
+        getOrganizationById,
  } from "../services/organization.service.js";
 
 export const create = async (req, res) => {
@@ -31,3 +32,18 @@ export const getMyOrganizations = async (req, res) => {
   });
 };
 
+
+export const getOrganization = async (req, res) => {
+  const organization = await getOrganizationById(
+    req.params.organizationId,
+    req.user.id
+  );
+
+  res.status(200).json({
+    status: "success",
+    message: "Organization retrieved successfully",
+    data: {
+      organization,
+    },
+  });
+};

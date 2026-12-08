@@ -18,23 +18,43 @@ export const createCustomer = async ({
 
 
 
-export const getCustomers = async (organizationId, page = 1, limit = 10) => {
+
+export const getCustomers = async (
+  organizationId,
+  page = 1,
+  limit = 10,
+  search = ""
+) => {
   const skip = (page - 1) * limit;
 
+  const filter = {
+    organization: organizationId,
+    isDeleted: { $ne: true },
+  };
+
+  if (search) {
+    const searchRegex = new RegExp(
+      search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
+      "i"
+    );
+
+    filter.$or = [
+      { name: searchRegex },
+      { email: searchRegex },
+      { phone: searchRegex },
+    ];
+  }
+
   const [customers, totalCustomers] = await Promise.all([
-    Customer.find({
-      organization: organizationId,
-      isDeleted: { $ne: true },
-    })
+    Customer.find(filter)
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(limit),
 
-    Customer.countDocuments({
-      organization: organizationId,
-      isDeleted: { $ne: true },
-    }),
+    Customer.countDocuments(filter),
   ]);
+
+  const totalPages = Math.ceil(totalCustomers / limit);
 
   return {
     customers,
@@ -42,8 +62,8 @@ export const getCustomers = async (organizationId, page = 1, limit = 10) => {
       currentPage: page,
       limit,
       totalCustomers,
-      totalPages: Math.ceil(totalCustomers / limit),
-      hasNextPage: page < Math.ceil(totalCustomers / limit),
+      totalPages,
+      hasNextPage: page < totalPages,
       hasPreviousPage: page > 1,
     },
   };

@@ -23,16 +23,20 @@ export const create = async (req, res) => {
 
 
 
+
 export const getAll = async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
 
   const requestedLimit = Number.parseInt(req.query.limit, 10) || 10;
   const limit = Math.min(100, Math.max(1, requestedLimit));
 
+  const search = req.query.search?.trim() || "";
+
   const result = await getCustomers(
     req.organization._id,
     page,
-    limit
+    limit,
+    search
   );
 
   res.status(200).json({

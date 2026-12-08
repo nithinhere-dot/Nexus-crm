@@ -14,6 +14,7 @@ import {
     create,
     getAll,
     update,
+    remove,
 
 } from "../controllers/customer.controller.js";
 
@@ -47,6 +48,13 @@ router.patch(
   update
 );
 
+router.delete(
+  "/:organizationId/:customerId",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("customers:delete"),
+  remove
+);
 
 
 export default router;

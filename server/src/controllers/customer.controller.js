@@ -1,6 +1,7 @@
 import { createCustomer,
         getCustomers,
         updateCustomer,
+        deleteCustomer,
  } from "../services/customer.service.js";
 
 export const create = async (req, res) => {
@@ -57,5 +58,18 @@ export const update = async (req, res) => {
     data: {
       customer,
     },
+  });
+};
+
+
+export const remove = async (req, res) => {
+  await deleteCustomer({
+    customerId: req.params.customerId,
+    organizationId: req.organization._id,
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "Customer deleted successfully",
   });
 };

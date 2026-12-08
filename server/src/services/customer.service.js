@@ -76,3 +76,31 @@ export const updateCustomer = async ({
 
   return customer;
 };
+
+
+
+export const deleteCustomer = async ({ customerId, organizationId }) => {
+  const customer = await Customer.findOneAndUpdate(
+    {
+      _id: customerId,
+      organization: organizationId,
+      isDeleted: { $ne: true },
+    },
+    {
+      $set: {
+        isDeleted: true,
+      },
+    },
+    {
+      new: true,
+    }
+  );
+
+  if (!customer) {
+    const error = new Error("Customer not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return customer;
+};

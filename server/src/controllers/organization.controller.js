@@ -47,3 +47,25 @@ export const getOrganization = async (req, res) => {
     },
   });
 };
+
+
+
+export const getDetails = async (req, res) => {
+  res.status(200).json({
+    status: "success",
+    message: "Organization retrieved successfully",
+    data: {
+      organization: {
+        id: req.organization._id,
+        name: req.organization.name,
+        slug: req.organization.slug,
+        createdBy: req.organization.createdBy,
+        createdAt: req.organization.createdAt,
+      },
+      membership: {
+        role: req.membership.role,
+        status: req.membership.status,
+      },
+    },
+  });
+};

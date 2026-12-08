@@ -14,6 +14,7 @@ const isSlugDuplicateError = (error) => {
   );
 };
 
+
 export const createOrganization = async ({ name, userId }) => {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     // Find an available slug before starting the transaction.
@@ -133,3 +134,5 @@ export const getOrganizationById = async (organizationId, userId) => {
     updatedAt: organization.updatedAt,
   };
 };
+
+

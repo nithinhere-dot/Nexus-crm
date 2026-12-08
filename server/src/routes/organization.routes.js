@@ -8,7 +8,9 @@ import {
     create,
     getMyOrganizations,
     getOrganization,
+    getDetails,
 } from "../controllers/organization.controller.js";
+import authorizeOrganization from "../middleware/organization.middleware.js";
 
 const router = Router();
 
@@ -21,6 +23,11 @@ router.post(
 
 router.get("/", authenticate, getMyOrganizations);
 
-router.get("/:organizationId", authenticate, getOrganization);
+router.get(
+  "/:organizationId",
+  authenticate,
+  authorizeOrganization,
+  getDetails
+);
 
 export default router;

@@ -22,6 +22,7 @@ export const create = async (req, res) => {
 
 
 
+
 export const getAll = async (req, res) => {
   const page = Math.max(1, Number.parseInt(req.query.page, 10) || 1);
 
@@ -33,13 +34,16 @@ export const getAll = async (req, res) => {
   const sortBy = req.query.sortBy || "createdAt";
   const sortOrder = req.query.sortOrder || "desc";
 
+  const status = req.query.status || "";
+
   const result = await getCustomers(
     req.organization._id,
     page,
     limit,
     search,
     sortBy,
-    sortOrder
+    sortOrder,
+    status
   );
 
   res.status(200).json({

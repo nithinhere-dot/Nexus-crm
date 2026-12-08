@@ -20,13 +20,15 @@ export const createCustomer = async ({
 
 
 
+
 export const getCustomers = async (
   organizationId,
   page = 1,
   limit = 10,
   search = "",
   sortBy = "createdAt",
-  sortOrder = "desc"
+  sortOrder = "desc",
+  status = ""
 ) => {
   const skip = (page - 1) * limit;
 
@@ -35,6 +37,7 @@ export const getCustomers = async (
     isDeleted: { $ne: true },
   };
 
+  // Search by name, email, or phone.
   if (search) {
     const searchRegex = new RegExp(
       search.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"),
@@ -48,6 +51,12 @@ export const getCustomers = async (
     ];
   }
 
+  // Filter by customer status.
+  if (status) {
+    filter.status = status;
+  }
+
+  // Allow only supported sorting fields.
   const allowedSortFields = ["createdAt", "name"];
 
   if (!allowedSortFields.includes(sortBy)) {

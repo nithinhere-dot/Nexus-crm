@@ -8,6 +8,7 @@ import authRoutes from "./routes/auth.routes.js";
 import errorHandler from "./middleware/error.middleware.js";
 import organizationRoutes from "./routes/organization.routes.js";
 import cookieParser from "cookie-parser";
+import customerRoutes from "./routes/customer.routes.js";
 
 const app = express();
 
@@ -35,6 +36,8 @@ app.use(cookieParser());
 app.use("/api/v1/auth", authRoutes);
 
 app.use("/api/v1/organizations", organizationRoutes);
+
+app.use("/api/v1/customers", customerRoutes);
 
 
 app.use(errorHandler);

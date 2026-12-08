@@ -37,3 +37,8 @@ curl -i -X POST http://localhost:5000/api/v1/auth/register \
   //get the organizations for the user
   curl -i -b cookies.txt \
   http://localhost:5000/api/v1/organizations
+
+
+  curl -s \
+  http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5 \
+  -b cookies.txt | jq

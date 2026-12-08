@@ -17,10 +17,33 @@ export const createCustomer = async ({
 
 
 
-export const getCustomers = async (organizationId) => {
-  const customers = await Customer.find({
-    organization: organizationId,
-  }).sort({ createdAt: -1 });
 
-  return customers;
+export const getCustomers = async (organizationId, page = 1, limit = 10) => {
+  const skip = (page - 1) * limit;
+
+  const [customers, totalCustomers] = await Promise.all([
+    Customer.find({
+      organization: organizationId,
+    })
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit),
+
+    Customer.countDocuments({
+      organization: organizationId,
+    }),
+  ]);
+
+  return {
+    customers,
+    pagination: {
+      currentPage: page,
+      limit,
+      totalCustomers,
+      totalPages: Math.ceil(totalCustomers / limit),
+      hasNextPage: page < Math.ceil(totalCustomers / limit),
+      hasPreviousPage: page > 1,
+    },
+  };
 };
+

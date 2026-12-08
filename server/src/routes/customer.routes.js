@@ -8,6 +8,8 @@ import validate from "../middleware/validate.middleware.js";
 
 import { createCustomerSchema } from "../validators/customer.validator.js";
 import { create } from "../controllers/customer.controller.js";
+import { getAll } from "../controllers/customer.controller.js";
+
 
 const router = Router();
 
@@ -18,6 +20,14 @@ router.post(
   requirePermission("customers:create"),
   validate(createCustomerSchema),
   create
+);
+
+router.get(
+  "/:organizationId",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("customers:read"),
+  getAll
 );
 
 export default router;

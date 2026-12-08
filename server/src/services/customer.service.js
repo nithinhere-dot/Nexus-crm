@@ -14,3 +14,13 @@ export const createCustomer = async ({
 
   return customer;
 };
+
+
+
+export const getCustomers = async (organizationId) => {
+  const customers = await Customer.find({
+    organization: organizationId,
+  }).sort({ createdAt: -1 });
+
+  return customers;
+};

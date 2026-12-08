@@ -23,12 +23,6 @@ export const createCustomerSchema = z.object({
     .optional()
     .or(z.literal("")),
 
-  company: z
-    .string()
-    .trim()
-    .max(150)
-    .optional(),
-
   jobTitle: z
     .string()
     .trim()

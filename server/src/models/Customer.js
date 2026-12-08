@@ -29,13 +29,6 @@ const customerSchema = new mongoose.Schema(
       trim: true,
       maxlength: 20,
     },
-
-    company: {
-      type: String,
-      trim: true,
-      maxlength: 150,
-    },
-
     jobTitle: {
       type: String,
       trim: true,

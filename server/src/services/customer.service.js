@@ -24,6 +24,7 @@ export const getCustomers = async (organizationId, page = 1, limit = 10) => {
   const [customers, totalCustomers] = await Promise.all([
     Customer.find({
       organization: organizationId,
+      isDeleted: { $ne: true },
     })
       .sort({ createdAt: -1 })
       .skip(skip)
@@ -31,6 +32,7 @@ export const getCustomers = async (organizationId, page = 1, limit = 10) => {
 
     Customer.countDocuments({
       organization: organizationId,
+      isDeleted: { $ne: true },
     }),
   ]);
 
@@ -56,8 +58,9 @@ export const updateCustomer = async ({
 }) => {
   const customer = await Customer.findOneAndUpdate(
     {
-      _id: customerId,
-      organization: organizationId,
+    _id: customerId,
+    organization: organizationId,
+    isDeleted: { $ne: true },
     },
     {
       $set: updateData,

@@ -19,11 +19,14 @@ export const createCustomer = async ({
 
 
 
+
 export const getCustomers = async (
   organizationId,
   page = 1,
   limit = 10,
-  search = ""
+  search = "",
+  sortBy = "createdAt",
+  sortOrder = "desc"
 ) => {
   const skip = (page - 1) * limit;
 
@@ -45,9 +48,21 @@ export const getCustomers = async (
     ];
   }
 
+  const allowedSortFields = ["createdAt", "name"];
+
+  if (!allowedSortFields.includes(sortBy)) {
+    sortBy = "createdAt";
+  }
+
+  const sortDirection = sortOrder === "asc" ? 1 : -1;
+
+  const sortOptions = {
+    [sortBy]: sortDirection,
+  };
+
   const [customers, totalCustomers] = await Promise.all([
     Customer.find(filter)
-      .sort({ createdAt: -1 })
+      .sort(sortOptions)
       .skip(skip)
       .limit(limit),
 

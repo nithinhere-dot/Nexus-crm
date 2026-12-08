@@ -1,5 +1,6 @@
 import { createCustomer,
-        getCustomers
+        getCustomers,
+        updateCustomer,
  } from "../services/customer.service.js";
 
 export const create = async (req, res) => {
@@ -38,5 +39,23 @@ export const getAll = async (req, res) => {
     message: "Customers retrieved successfully",
     results: result.customers.length,
     data: result,
+  });
+};
+
+
+
+export const update = async (req, res) => {
+  const customer = await updateCustomer({
+    customerId: req.params.customerId,
+    organizationId: req.organization._id,
+    updateData: req.body,
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "Customer updated successfully",
+    data: {
+      customer,
+    },
   });
 };

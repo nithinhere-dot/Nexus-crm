@@ -47,3 +47,32 @@ export const getCustomers = async (organizationId, page = 1, limit = 10) => {
   };
 };
 
+
+
+export const updateCustomer = async ({
+  customerId,
+  organizationId,
+  updateData,
+}) => {
+  const customer = await Customer.findOneAndUpdate(
+    {
+      _id: customerId,
+      organization: organizationId,
+    },
+    {
+      $set: updateData,
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  );
+
+  if (!customer) {
+    const error = new Error("Customer not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return customer;
+};

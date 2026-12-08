@@ -6,9 +6,16 @@ import authorizeOrganization from "../middleware/organization.middleware.js";
 import requirePermission from "../middleware/permission.middleware.js";
 import validate from "../middleware/validate.middleware.js";
 
-import { createCustomerSchema } from "../validators/customer.validator.js";
-import { create } from "../controllers/customer.controller.js";
-import { getAll } from "../controllers/customer.controller.js";
+import { 
+    createCustomerSchema,
+    updateCustomerSchema,
+ } from "../validators/customer.validator.js";
+import { 
+    create,
+    getAll,
+    update,
+
+} from "../controllers/customer.controller.js";
 
 
 const router = Router();
@@ -29,5 +36,17 @@ router.get(
   requirePermission("customers:read"),
   getAll
 );
+
+
+router.patch(
+  "/:organizationId/:customerId",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("customers:update"),
+  validate(updateCustomerSchema),
+  update
+);
+
+
 
 export default router;

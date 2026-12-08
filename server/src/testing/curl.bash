@@ -39,6 +39,28 @@ curl -i -X POST http://localhost:5000/api/v1/auth/register \
   http://localhost:5000/api/v1/organizations
 
 
+  //get all customers for an organization
   curl -s \
   http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5 \
   -b cookies.txt | jq
+
+
+  //get all customers for an organization with a limit of 10 and page 2
+  curl -s \
+  "http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5?page=2&limit=10" \
+  -b cookies.txt | jq
+
+  //get all customers for an organization with a limit of 500
+  curl -s \
+  "http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5?limit=500" \
+  -b cookies.txt | jq
+
+
+  //update a customer
+  curl -s -X PATCH \
+  "http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5/6b17edda0c87d1f762916fea" \
+  -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{
+    "phone": "9876543210"
+  }' | jq

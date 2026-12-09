@@ -5,6 +5,8 @@ import authenticate from "../middleware/auth.middleware.js";
 import authorizeOrganization from "../middleware/organization.middleware.js";
 import requirePermission from "../middleware/permission.middleware.js";
 import validate from "../middleware/validate.middleware.js";
+import customerQuerySchema from "../validators/customer-query.validator.js";
+
 
 import { 
     createCustomerSchema,
@@ -35,6 +37,7 @@ router.get(
   authenticate,
   authorizeOrganization,
   requirePermission("customers:read"),
+  validate(customerQuerySchema, "query"),
   getAll
 );
 

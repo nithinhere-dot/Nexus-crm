@@ -18,20 +18,18 @@ export const createCustomer = async ({
 
 
 
-
-
-
-export const getCustomers = async (
+export const getCustomers = async ({
   organizationId,
   page = 1,
   limit = 10,
   search = "",
   sortBy = "createdAt",
   sortOrder = "desc",
-  status = ""
-) => {
+  filters = {},
+}) => {
   const skip = (page - 1) * limit;
 
+  // Base filter: enforce organization isolation and exclude deleted customers.
   const filter = {
     organization: organizationId,
     isDeleted: { $ne: true },
@@ -51,9 +49,43 @@ export const getCustomers = async (
     ];
   }
 
-  // Filter by customer status.
+  // Apply supported filters.
+  const {
+    status,
+    source,
+    assignedTo,
+    createdBy,
+    createdAfter,
+    createdBefore,
+  } = filters;
+
   if (status) {
     filter.status = status;
+  }
+
+  if (source) {
+    filter.source = source;
+  }
+
+  if (assignedTo) {
+    filter.assignedTo = assignedTo;
+  }
+
+  if (createdBy) {
+    filter.createdBy = createdBy;
+  }
+
+  // Apply creation date range.
+  if (createdAfter || createdBefore) {
+    filter.createdAt = {};
+
+    if (createdAfter) {
+      filter.createdAt.$gte = createdAfter;
+    }
+
+    if (createdBefore) {
+      filter.createdAt.$lte = createdBefore;
+    }
   }
 
   // Allow only supported sorting fields.
@@ -92,6 +124,7 @@ export const getCustomers = async (
     },
   };
 };
+
 
 
 

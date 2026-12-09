@@ -37,7 +37,7 @@ export const getAll = async (req, res) => {
     createdBy,
     createdAfter,
     createdBefore,
-  } = req.query;
+  } = req.validatedQuery;
 
   const result = await getCustomers({
     organizationId:req.organization._id,

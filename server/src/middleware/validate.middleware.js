@@ -11,7 +11,13 @@ const validate = (schema, source = "body") => {
       });
     }
 
-    req[source] = result.data;
+    // Express 5's req.query is read-only.
+    // Store validated query data in a separate property.
+    if (source === "query") {
+      req.validatedQuery = result.data;
+    } else {
+      req[source] = result.data;
+    }
 
     next();
   };

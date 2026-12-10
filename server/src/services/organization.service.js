@@ -136,3 +136,23 @@ export const getOrganizationById = async (organizationId, userId) => {
 };
 
 
+export const getOrganizationMembers = async (organizationId) => {
+  const members = await Membership.find({
+    organization: organizationId,
+    status: "active",
+  })
+    .populate({
+      path: "user",
+      select: "name email isActive",
+    })
+    .sort({ createdAt: 1 });
+
+  return members
+    .filter((membership) => membership.user && membership.user.isActive)
+    .map((membership) => ({
+      userId: membership.user._id,
+      name: membership.user.name,
+      email: membership.user.email,
+      role: membership.role,
+    }));
+};

@@ -3,6 +3,7 @@ export const permissions = {
   owner: [
     "organization:manage",
     "members:manage",
+    "members:read",
     "customers:read",
     "customers:create",
     "customers:update",
@@ -19,6 +20,7 @@ export const permissions = {
 
   admin: [
     "organization:manage",
+    "members:read",
     "members:manage",
     "customers:read",
     "customers:create",
@@ -35,6 +37,7 @@ export const permissions = {
   ],
 
   manager: [
+    "members:read",
     "customers:read",
     "customers:create",
     "customers:update",
@@ -47,6 +50,7 @@ export const permissions = {
   ],
 
   salesperson: [
+    "members:read",
     "customers:read",
     "customers:create",
     "customers:update",

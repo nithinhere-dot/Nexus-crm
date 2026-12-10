@@ -77,12 +77,15 @@ export const getCustomers = async ({
     createdBefore,
   } = filters;
 
-  const userIdsToVerify = [assignedTo, createdBy].filter(Boolean);
+  const userIdsToVerify = [
+    assignedTo === "unassigned" ? null : assignedTo,
+    createdBy,
+  ].filter(Boolean);
 
   const uniqueUserIds = [...new Set(userIdsToVerify.map(String))];
 
   await Promise.all(
-   uniqueUserIds.map((userId) =>
+    uniqueUserIds.map((userId) =>
       verifyOrganizationMember(organizationId, userId)
     )
   );
@@ -95,7 +98,9 @@ export const getCustomers = async ({
     filter.source = source;
   }
 
-  if (assignedTo) {
+  if (assignedTo === "unassigned") {
+    filter.assignedTo = null;
+  } else if (assignedTo) {
     filter.assignedTo = assignedTo;
   }
 

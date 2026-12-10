@@ -78,3 +78,13 @@ curl -i -X POST http://localhost:5000/api/v1/auth/register \
   curl -s \
   "http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5?status=active&search=john&page=1&limit=10&sortBy=createdAt&sortOrder=asc" \
   -b cookies.txt | jq
+
+  curl -i -b cookies.txt \
+"http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5?status=active&assignedTo=unassigned&source=referral"
+
+
+curl -i -b cookies.txt \
+"http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5?status=active&createdBy=6b181003ea3b35a56cfffc0d&search=John&sortBy=name&sortOrder=asc"
+
+curl -i -b cookies.txt \
+"http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5?assignedTo=unassigned&page=1&limit=1"

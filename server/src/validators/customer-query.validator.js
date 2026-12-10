@@ -22,7 +22,10 @@ const customerQuerySchema = z.object({
     .enum(["website", "referral", "social_media", "other"])
     .optional(),
 
-  assignedTo: objectIdSchema.optional(),
+  assignedTo: z.union([
+    objectIdSchema,
+    z.literal("unassigned"),
+  ]).optional(),
 
   createdBy: objectIdSchema.optional(),
 

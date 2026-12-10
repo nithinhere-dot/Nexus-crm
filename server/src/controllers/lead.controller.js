@@ -1,0 +1,66 @@
+
+import {
+  createLead,
+  getLeads,
+} from "../services/lead.service.js";
+
+// Create a new lead.
+export const createLeadController = async (req, res) => {
+  const lead = await createLead({
+    organizationId: req.organization._id,
+    userId: req.user.id,
+    data: req.body,
+  });
+
+  return res.status(201).json({
+    status: "success",
+    message: "Lead created successfully",
+    data: {
+      lead,
+    },
+  });
+};
+
+// Retrieve leads with filtering, searching, sorting and pagination.
+export const getLeadsController = async (req, res) => {
+  const {
+    page,
+    limit,
+    search,
+    sortBy,
+    sortOrder,
+    status,
+    source,
+    assignedTo,
+    createdBy,
+    createdAfter,
+    createdBefore,
+  } = req.validatedQuery;
+
+  const result = await getLeads({
+    organizationId: req.organization._id,
+    page,
+    limit,
+    search,
+    sortBy,
+    sortOrder,
+    filters: {
+      status,
+      source,
+      assignedTo,
+      createdBy,
+      createdAfter,
+      createdBefore,
+    },
+  });
+
+  return res.status(200).json({
+    status: "success",
+    message: "Leads retrieved successfully",
+    results: result.leads.length,
+    data: {
+      leads: result.leads,
+      pagination: result.pagination,
+    },
+  });
+};

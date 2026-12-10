@@ -1,5 +1,6 @@
-
 import Customer from "../models/Customer.js";
+import Membership from "../models/Membership.js";
+
 
 export const createCustomer = async ({
   customerData,
@@ -16,6 +17,23 @@ export const createCustomer = async ({
 };
 
 
+const verifyOrganizationMember = async (organizationId, userId) => {
+  const membership = await Membership.exists({
+    organization: organizationId,
+    user: userId,
+    status: "active",
+  });
+
+  if (!membership) {
+    const error = new Error(
+      "Selected user is not an active member of this organization"
+    );
+
+    error.statusCode = 400;
+
+    throw error;
+  }
+};
 
 
 export const getCustomers = async ({
@@ -58,6 +76,16 @@ export const getCustomers = async ({
     createdAfter,
     createdBefore,
   } = filters;
+
+  const userIdsToVerify = [assignedTo, createdBy].filter(Boolean);
+
+  const uniqueUserIds = [...new Set(userIdsToVerify.map(String))];
+
+  await Promise.all(
+   uniqueUserIds.map((userId) =>
+      verifyOrganizationMember(organizationId, userId)
+    )
+  );
 
   if (status) {
     filter.status = status;
@@ -124,7 +152,6 @@ export const getCustomers = async ({
     },
   };
 };
-
 
 
 

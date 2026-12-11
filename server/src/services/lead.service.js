@@ -196,3 +196,35 @@ export const updateLead = async ({
 
   return lead;
 };
+
+
+
+// Soft-delete a lead.
+export const deleteLead = async ({
+  organizationId,
+  leadId,
+}) => {
+  const lead = await Lead.findOneAndUpdate(
+    {
+      _id: leadId,
+      organization: organizationId,
+      isDeleted: { $ne: true },
+    },
+    {
+      $set: {
+        isDeleted: true,
+      },
+    },
+    {
+      new: true,
+    }
+  );
+
+  if (!lead) {
+    const error = new Error("Lead not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  return lead;
+};

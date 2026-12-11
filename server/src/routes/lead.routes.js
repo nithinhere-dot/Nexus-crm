@@ -17,6 +17,7 @@ import {
   createLeadController,
   getLeadsController,
   updateLeadController,
+  deleteLeadController,
 } from "../controllers/lead.controller.js";
 
 const router = Router();
@@ -52,6 +53,14 @@ router.patch(
   updateLeadController
 );
 
+
+router.delete(
+  "/:organizationId/:leadId",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("leads:delete"),
+  deleteLeadController
+);
 
 
 export default router;

@@ -8,6 +8,7 @@ import validate from "../middleware/validate.middleware.js";
 
 import {
   createLeadSchema,
+  updateLeadSchema,
 } from "../validators/lead.validator.js";
 
 import leadQuerySchema from "../validators/lead-query.validator.js";
@@ -15,6 +16,7 @@ import leadQuerySchema from "../validators/lead-query.validator.js";
 import {
   createLeadController,
   getLeadsController,
+  updateLeadController,
 } from "../controllers/lead.controller.js";
 
 const router = Router();
@@ -38,5 +40,18 @@ router.get(
   validate(leadQuerySchema, "query"),
   getLeadsController
 );
+
+
+
+router.patch(
+  "/:organizationId/:leadId",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("leads:update"),
+  validate(updateLeadSchema),
+  updateLeadController
+);
+
+
 
 export default router;

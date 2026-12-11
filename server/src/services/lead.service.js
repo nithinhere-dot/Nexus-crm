@@ -158,3 +158,41 @@ export const getLeads = async ({
     },
   };
 };
+
+
+export const updateLead = async ({
+  organizationId,
+  leadId,
+  data,
+}) => {
+  // Find the lead within the current organization.
+  const lead = await Lead.findOne({
+    _id: leadId,
+    organization: organizationId,
+    isDeleted: { $ne: true },
+  });
+
+  if (!lead) {
+    const error = new Error("Lead not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Verify that the assigned user is an active organization member.
+  if (
+    Object.prototype.hasOwnProperty.call(data, "assignedTo") &&
+    data.assignedTo !== null
+  ) {
+    await verifyOrganizationMember(
+      organizationId,
+      data.assignedTo
+    );
+  }
+
+  // Update only the fields accepted by the validator.
+  Object.assign(lead, data);
+
+  await lead.save();
+
+  return lead;
+};

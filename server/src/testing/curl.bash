@@ -88,3 +88,15 @@ curl -i -b cookies.txt \
 
 curl -i -b cookies.txt \
 "http://localhost:5000/api/v1/customers/6b16db8410a3649df922d5e5?assignedTo=unassigned&page=1&limit=1"
+
+curl -i -X POST http://localhost:5000/api/v1/leads/6b16db8410a3649df922d5e5 \
+  -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{
+    "name": "Nithin Doe",
+    "email": "john@example.com",
+    "phone": "9876543210",
+    "company": "Tech Solutions",
+    "jobTitle": "Software Engineer",
+    "source": "website"
+  }'

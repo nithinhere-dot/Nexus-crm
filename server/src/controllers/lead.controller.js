@@ -2,6 +2,7 @@
 import {
   createLead,
   getLeads,
+  updateLead,
 } from "../services/lead.service.js";
 
 // Create a new lead.
@@ -61,6 +62,24 @@ export const getLeadsController = async (req, res) => {
     data: {
       leads: result.leads,
       pagination: result.pagination,
+    },
+  });
+};
+
+
+
+export const updateLeadController = async (req, res) => {
+  const lead = await updateLead({
+    organizationId: req.organization._id,
+    leadId: req.params.leadId,
+    data: req.body,
+  });
+
+  return res.status(200).json({
+    status: "success",
+    message: "Lead updated successfully",
+    data: {
+      lead,
     },
   });
 };

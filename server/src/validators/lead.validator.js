@@ -32,6 +32,7 @@ export const createLeadSchema = z.object({
   source: leadFields.source.optional(),
 });
 
+
 export const updateLeadSchema = z
   .object({
     name: leadFields.name.optional(),
@@ -40,6 +41,20 @@ export const updateLeadSchema = z
     company: leadFields.company,
     jobTitle: leadFields.jobTitle,
     source: leadFields.source.optional(),
+
+    status: z.enum([
+      "new",
+      "contacted",
+      "qualified",
+      "converted",
+      "unqualified",
+    ]).optional(),
+
+    assignedTo: z
+      .string()
+      .regex(/^[0-9a-fA-F]{24}$/, "Invalid user ID")
+      .nullable()
+      .optional(),
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: "At least one field must be provided",

@@ -51,7 +51,6 @@ export const updateDealSchema = z
       .max(150)
       .optional(),
 
-    customer: objectIdSchema.optional(),
 
     value: z
       .number()

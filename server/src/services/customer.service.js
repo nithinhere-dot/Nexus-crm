@@ -17,7 +17,7 @@ export const createCustomer = async ({
 };
 
 
-const verifyOrganizationMember = async (organizationId, userId) => {
+export const verifyOrganizationMember = async (organizationId, userId) => {
   const membership = await Membership.exists({
     organization: organizationId,
     user: userId,

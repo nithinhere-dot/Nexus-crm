@@ -296,7 +296,6 @@ export const convertLead = async ({
         ],
         { session }
       );
-
       // Atomically update the lead only if it is still eligible.
       convertedLead = await Lead.findOneAndUpdate(
         {

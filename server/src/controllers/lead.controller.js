@@ -4,6 +4,7 @@ import {
   getLeads,
   updateLead,
   deleteLead,
+  convertLead,
 } from "../services/lead.service.js";
 
 // Create a new lead.
@@ -94,5 +95,23 @@ export const deleteLeadController = async (req, res) => {
   return res.status(200).json({
     status: "success",
     message: "Lead deleted successfully",
+  });
+};
+
+
+export const convertLeadController = async (req, res) => {
+  const result = await convertLead({
+    organizationId: req.organization._id,
+    leadId: req.params.leadId,
+    userId: req.user.id,
+  });
+
+  return res.status(200).json({
+    status: "success",
+    message: "Lead converted to customer successfully",
+    data: {
+      lead: result.lead,
+      customer: result.customer,
+    },
   });
 };

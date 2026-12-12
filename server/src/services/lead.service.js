@@ -1,6 +1,8 @@
 
 import Lead from "../models/Lead.js";
 import Membership from "../models/Membership.js";
+import mongoose from "mongoose";
+import Customer from "../models/Customer.js";
 
 const verifyOrganizationMember = async (organizationId, userId) => {
   const membership = await Membership.exists({
@@ -227,4 +229,111 @@ export const deleteLead = async ({
   }
 
   return lead;
+};
+
+
+
+export const convertLead = async ({
+  organizationId,
+  leadId,
+  userId,
+}) => {
+  const session = await mongoose.startSession();
+
+  try {
+    let convertedLead;
+    let customer;
+
+    await session.withTransaction(async () => {
+      // Find the lead within the current organization.
+      const lead = await Lead.findOne({
+        _id: leadId,
+        organization: organizationId,
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      if (!lead) {
+        const error = new Error("Lead not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      // Prevent converting an already converted lead.
+      if (lead.convertedToCustomer) {
+        const error = new Error("Lead has already been converted");
+        error.statusCode = 409;
+        throw error;
+      }
+
+      // Only qualified leads can be converted.
+      if (lead.status !== "qualified") {
+        const error = new Error("Only qualified leads can be converted");
+        error.statusCode = 400;
+        throw error;
+      }
+
+      // Verify the assigned user is an active organization member.
+      if (lead.assignedTo) {
+        await verifyOrganizationMember(
+          organizationId,
+          lead.assignedTo
+        );
+      }
+
+      // Create the customer inside the transaction.
+      [customer] = await Customer.create(
+        [
+          {
+            organization: organizationId,
+            name: lead.name,
+            email: lead.email,
+            phone: lead.phone,
+            jobTitle: lead.jobTitle,
+            source: lead.source,
+            assignedTo: lead.assignedTo,
+            createdBy: userId,
+          },
+        ],
+        { session }
+      );
+
+      // Atomically update the lead only if it is still eligible.
+      convertedLead = await Lead.findOneAndUpdate(
+        {
+          _id: leadId,
+          organization: organizationId,
+          status: "qualified",
+          convertedToCustomer: null,
+          isDeleted: { $ne: true },
+        },
+        {
+          $set: {
+            status: "converted",
+            convertedToCustomer: customer._id,
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+          session,
+        }
+      );
+
+      // If another request changed the lead, abort the transaction.
+      if (!convertedLead) {
+        const error = new Error(
+          "Lead conversion conflict. Please refresh and try again."
+        );
+        error.statusCode = 409;
+        throw error;
+      }
+    });
+
+    return {
+      lead: convertedLead,
+      customer,
+    };
+  } finally {
+    await session.endSession();
+  }
 };

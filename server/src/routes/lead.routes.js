@@ -18,6 +18,7 @@ import {
   getLeadsController,
   updateLeadController,
   deleteLeadController,
+  convertLeadController,
 } from "../controllers/lead.controller.js";
 
 const router = Router();
@@ -60,6 +61,14 @@ router.delete(
   authorizeOrganization,
   requirePermission("leads:delete"),
   deleteLeadController
+);
+
+router.post(
+  "/:organizationId/:leadId/convert",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("leads:convert"),
+  convertLeadController
 );
 
 

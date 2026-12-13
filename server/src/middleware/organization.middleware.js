@@ -6,6 +6,7 @@ import Membership from "../models/Membership.js";
 const authorizeOrganization = async (req, res, next) => {
   const { organizationId } = req.params;
 
+
   // Validate the organization ID before querying MongoDB.
   if (!mongoose.isValidObjectId(organizationId)) {
     return res.status(400).json({
@@ -13,7 +14,7 @@ const authorizeOrganization = async (req, res, next) => {
       message: "Invalid organization ID",
     });
   }
-
+  
   // Check whether the authenticated user has an active membership.
   const membership = await Membership.findOne({
     user: req.user.id,

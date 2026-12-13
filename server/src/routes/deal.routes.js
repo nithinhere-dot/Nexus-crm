@@ -26,12 +26,11 @@ import {
 const router = express.Router();
 
 // All Deal routes require authentication and organization authorization.
-router.use(authenticate);
-router.use(authorizeOrganization);
-
 // Get all Deals.
 router.get(
   "/:organizationId",
+  authenticate,
+  authorizeOrganization,
   requirePermission("deals:read"),
   validate(dealQuerySchema, "query"),
   getDealsController
@@ -40,6 +39,8 @@ router.get(
 // Create a Deal.
 router.post(
   "/:organizationId",
+  authenticate,
+  authorizeOrganization,
   requirePermission("deals:create"),
   validate(createDealSchema),
   createDealController
@@ -48,6 +49,8 @@ router.post(
 // Update a Deal.
 router.patch(
   "/:organizationId/:dealId",
+  authenticate,
+  authorizeOrganization,
   requirePermission("deals:update"),
   validate(updateDealSchema),
   updateDealController
@@ -56,6 +59,8 @@ router.patch(
 // Delete a Deal.
 router.delete(
   "/:organizationId/:dealId",
+  authenticate,
+  authorizeOrganization,
   requirePermission("deals:delete"),
   deleteDealController
 );

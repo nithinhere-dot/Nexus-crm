@@ -100,3 +100,17 @@ curl -i -X POST http://localhost:5000/api/v1/leads/6b16db8410a3649df922d5e5 \
     "jobTitle": "Software Engineer",
     "source": "website"
   }'
+
+
+  curl -X POST http://localhost:5000/api/v1/deals/6b16db8410a3649df922d5e5 \
+  -b cookies.txt \
+  -H "Content-Type: application/json" \
+  -d '{
+    "title": "Website Development Project",
+    "customer": "6b17edda0c87d1f762916fea",
+    "value": 150000,
+    "currency": "INR",
+    "stage": "qualification",
+    "expectedCloseDate": "2027-03-31T00:00:00.000Z",
+    "description": "Development of a business website"
+  }' | jq

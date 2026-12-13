@@ -16,7 +16,6 @@ import mongoose from "mongoose";
       .digest("hex");
   };
 
-
     class RefreshTokenReuseError extends Error {
     constructor(familyId) {
       super("Refresh token reuse detected");
@@ -25,7 +24,6 @@ import mongoose from "mongoose";
       this.statusCode = 401;
     }
   }
-
 
   export const createRefreshToken = async (
     userId,
@@ -57,8 +55,6 @@ import mongoose from "mongoose";
     };
   };
 
-
-
 export const findRefreshTokenByHash = async (token, session = null) => {
   const tokenHash = hashRefreshToken(token);
 
@@ -70,7 +66,6 @@ export const findRefreshTokenByHash = async (token, session = null) => {
 
   return query;
 };
-
 
 export const rotateRefreshToken = async (token) => {
   const session = await mongoose.startSession();
@@ -148,7 +143,6 @@ export const rotateRefreshToken = async (token) => {
 };
 
 
-
   export const revokeTokenFamily = async (familyId, session = null) => {
     await RefreshToken.updateMany(
       { familyId, revokedAt: null },
@@ -174,7 +168,6 @@ export const rotateRefreshToken = async (token) => {
 
   await revokeTokenFamily(storedToken.familyId);
 };
-
 
 export const isSessionActive = async (userId, familyId) => {
   const activeSession = await RefreshToken.exists({

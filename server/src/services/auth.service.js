@@ -27,7 +27,6 @@ export const registerUser = async ({ name, email, password }) => {
   };
 };
 
-
 export const loginUser = async ({ email, password }) => {
   const user = await User.findOne({ email }).select("+password");
 

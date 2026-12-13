@@ -1,5 +1,6 @@
 import { z } from "zod";
 
+
 export const registerSchema = z.object({
   name: z
     .string()
@@ -18,7 +19,6 @@ export const registerSchema = z.object({
     .min(12, "Password must contain at least 12 characters")
     .max(128, "Password cannot exceed 128 characters"),
 });
-
 
 export const loginSchema = z.object({
   email: z

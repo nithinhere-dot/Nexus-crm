@@ -20,7 +20,6 @@ export const create = async (req, res) => {
   });
 };
 
-
 export const getMyOrganizations = async (req, res) => {
   const organizations = await getUserOrganizations(req.user.id);
 
@@ -32,7 +31,6 @@ export const getMyOrganizations = async (req, res) => {
     },
   });
 };
-
 
 export const getOrganization = async (req, res) => {
   const organization = await getOrganizationById(
@@ -48,8 +46,6 @@ export const getOrganization = async (req, res) => {
     },
   });
 };
-
-
 
 export const getDetails = async (req, res) => {
   res.status(200).json({
@@ -70,9 +66,6 @@ export const getDetails = async (req, res) => {
     },
   });
 };
-
-
-
 
 export const getAllMembers = async (req, res) => {
   const members = await getOrganizationMembers(req.organization._id);

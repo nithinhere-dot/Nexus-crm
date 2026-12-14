@@ -3,6 +3,7 @@ import { createOrganization,
         getUserOrganizations,
         getOrganizationById,
         getOrganizationMembers,
+        addMember as addMemberService,
  } from "../services/organization.service.js";
 
 export const create = async (req, res) => {
@@ -75,6 +76,23 @@ export const getAllMembers = async (req, res) => {
     results: members.length,
     data: {
       members,
+    },
+  });
+};
+
+
+export const addMember = async (req, res) => {
+  const membership = await addMemberService({
+    organizationId: req.organization._id,
+    email: req.body.email,
+    role: req.body.role,
+  });
+
+  res.status(201).json({
+    status: "success",
+    message: "Member added successfully",
+    data: {
+      membership,
     },
   });
 };

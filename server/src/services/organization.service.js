@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 
 import Organization from "../models/Organization.js";
 import Membership from "../models/Membership.js";
+import User from "../models/user.js";
 import { generateUniqueSlug } from "./slug.service.js";
 
 const MAX_ATTEMPTS = 3;
@@ -13,7 +14,6 @@ const isSlugDuplicateError = (error) => {
     (error.keyPattern?.slug || error.keyValue?.slug)
   );
 };
-
 
 export const createOrganization = async ({ name, userId }) => {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
@@ -79,8 +79,6 @@ export const createOrganization = async ({ name, userId }) => {
   }
 };
 
-
-
 export const getUserOrganizations = async (userId) => {
   const memberships = await Membership.find({
     user: userId,
@@ -101,8 +99,6 @@ export const getUserOrganizations = async (userId) => {
       joinedAt: membership.createdAt,
     }));
 };
-
-
 
 export const getOrganizationById = async (organizationId, userId) => {
   const membership = await Membership.findOne({
@@ -135,7 +131,6 @@ export const getOrganizationById = async (organizationId, userId) => {
   };
 };
 
-
 export const getOrganizationMembers = async (organizationId) => {
   const members = await Membership.find({
     organization: organizationId,
@@ -155,4 +150,43 @@ export const getOrganizationMembers = async (organizationId) => {
       email: membership.user.email,
       role: membership.role,
     }));
+};
+
+export const addMember = async ({
+  organizationId,
+  email,
+  role,
+}) => {
+  const user = await User.findOne({
+    email: email.toLowerCase(),
+    isActive: true,
+  });
+
+  if (!user) {
+    const error = new Error("User not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const existingMembership = await Membership.findOne({
+    organization: organizationId,
+    user: user._id,
+  });
+
+  if (existingMembership) {
+    const error = new Error(
+      "User is already a member of this organization"
+    );
+    error.statusCode = 409;
+    throw error;
+  }
+
+  const membership = await Membership.create({
+    organization: organizationId,
+    user: user._id,
+    role,
+    status: "active",
+  });
+
+  return membership;
 };

@@ -23,7 +23,7 @@ const membershipSchema = new mongoose.Schema(
 
     status: {
       type: String,
-      enum: ["active", "invited", "suspended"],
+      enum: ["active", "invited", "suspended","removed"],
       default: "active",
     },
   },

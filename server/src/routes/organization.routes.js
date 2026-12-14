@@ -11,10 +11,11 @@ import {
     getDetails,
     getAllMembers,
     addMember,
+    updateMemberRole,
 } from "../controllers/organization.controller.js";
 import authorizeOrganization from "../middleware/organization.middleware.js";
 import requirePermission from "../middleware/permission.middleware.js";
-import { addMemberSchema } from "../validators/member.validator.js";
+import { addMemberSchema,updateMemberRoleSchema } from "../validators/member.validator.js";
 
 const router = Router();
 
@@ -49,6 +50,14 @@ router.post(
   requirePermission("members:manage"),
   validate(addMemberSchema),
   addMember
+);
+router.patch(
+  "/:organizationId/members/:memberId",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("members:manage"),
+  validate(updateMemberRoleSchema),
+  updateMemberRole
 );
 
 export default router;

@@ -190,3 +190,44 @@ export const addMember = async ({
 
   return membership;
 };
+
+export const updateMemberRole = async ({
+  organizationId,
+  memberId,
+  userId,
+  role,
+}) => {
+  const membership = await Membership.findOne({
+    organization: organizationId,
+    user: memberId,
+    status: "active",
+  }).populate({
+    path: "user",
+    match: { isActive: true },
+    select: "_id",
+  });
+
+  if (!membership || !membership.user) {
+    const error = new Error("Member not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (membership.user._id.toString() === userId.toString()) {
+    const error = new Error("You cannot change your own role");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (membership.role === "owner") {
+    const error = new Error("Organization owner role cannot be changed");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  membership.role = role;
+
+  await membership.save();
+
+  return membership;
+};

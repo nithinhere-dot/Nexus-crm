@@ -8,3 +8,9 @@ export const addMemberSchema = z
     role: z.enum(["admin", "manager", "salesperson"]),
   })
   .strict();
+
+export const updateMemberRoleSchema = z
+  .object({
+    role: z.enum(["admin", "manager", "salesperson"]),
+  })
+  .strict();

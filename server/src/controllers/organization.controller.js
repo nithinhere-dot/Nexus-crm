@@ -5,6 +5,7 @@ import { createOrganization,
         getOrganizationMembers,
         addMember as addMemberService,
         updateMemberRole as updateMemberRoleService,
+        removeMember as removeMemberService,
  } from "../services/organization.service.js";
 
 export const create = async (req, res) => {
@@ -108,6 +109,23 @@ export const updateMemberRole = async (req, res) => {
   res.status(200).json({
     status: "success",
     message: "Member role updated successfully",
+    data: {
+      membership,
+    },
+  });
+};
+
+
+export const removeMember = async (req, res) => {
+  const membership = await removeMemberService({
+    organizationId: req.organization._id,
+    memberId: req.params.memberId,
+    userId: req.user.id,
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "Member removed successfully",
     data: {
       membership,
     },

@@ -12,6 +12,7 @@ import {
     getAllMembers,
     addMember,
     updateMemberRole,
+    removeMember,
 } from "../controllers/organization.controller.js";
 import authorizeOrganization from "../middleware/organization.middleware.js";
 import requirePermission from "../middleware/permission.middleware.js";
@@ -58,6 +59,14 @@ router.patch(
   requirePermission("members:manage"),
   validate(updateMemberRoleSchema),
   updateMemberRole
+);
+
+router.delete(
+  "/:organizationId/members/:memberId",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("members:manage"),
+  removeMember
 );
 
 export default router;

@@ -231,3 +231,45 @@ export const updateMemberRole = async ({
 
   return membership;
 };
+
+export const removeMember = async ({
+  organizationId,
+  memberId,
+  userId,
+}) => {
+  const membership = await Membership.findOne({
+    organization: organizationId,
+    user: memberId,
+    status: "active",
+  }).populate({
+    path: "user",
+    match: { isActive: true },
+    select: "_id",
+  });
+
+  if (!membership || !membership.user) {
+    const error = new Error("Member not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  if (membership.user._id.toString() === userId.toString()) {
+    const error = new Error("You cannot remove yourself");
+    error.statusCode = 403;
+    throw error;
+  }
+
+  if (membership.role === "owner") {
+    const error = new Error(
+      "Organization owner cannot be removed"
+    );
+    error.statusCode = 403;
+    throw error;
+  }
+
+  membership.status = "removed";
+
+  await membership.save();
+
+  return membership;
+};

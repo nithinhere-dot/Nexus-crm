@@ -16,7 +16,6 @@ export const createCustomer = async ({
   return customer;
 };
 
-
 export const verifyOrganizationMember = async (organizationId, userId) => {
   const membership = await Membership.exists({
     organization: organizationId,
@@ -34,7 +33,6 @@ export const verifyOrganizationMember = async (organizationId, userId) => {
     throw error;
   }
 };
-
 
 export const getCustomers = async ({
   organizationId,
@@ -158,8 +156,6 @@ export const getCustomers = async ({
   };
 };
 
-
-
 export const updateCustomer = async ({
   customerId,
   organizationId,
@@ -188,8 +184,6 @@ export const updateCustomer = async ({
 
   return customer;
 };
-
-
 
 export const deleteCustomer = async ({ customerId, organizationId }) => {
   const customer = await Customer.findOneAndUpdate(

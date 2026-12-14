@@ -11,6 +11,7 @@ import cookieParser from "cookie-parser";
 import customerRoutes from "./routes/customer.routes.js";
 import leadRoutes from "./routes/lead.routes.js";
 import dealRoutes from "./routes/deal.routes.js";
+import taskRoutes from "./routes/task.routes.js";
 
 const app = express();
 
@@ -45,6 +46,7 @@ app.use("/api/v1/leads", leadRoutes);
 
 app.use("/api/v1/deals", dealRoutes);
 
+app.use("/api/v1/tasks", taskRoutes);
 
 app.use(errorHandler);
 

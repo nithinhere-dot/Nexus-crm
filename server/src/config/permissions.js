@@ -17,6 +17,12 @@ export const permissions = {
     "deals:create",
     "deals:update",
     "deals:delete",
+
+    "tasks:read",
+    "tasks:create",
+    "tasks:update",
+    "tasks:update:own-status",
+    "tasks:delete",
   ],
 
   admin: [
@@ -36,6 +42,12 @@ export const permissions = {
     "deals:create",
     "deals:update",
     "deals:delete",
+
+    "tasks:read",
+    "tasks:create",
+    "tasks:update",
+    "tasks:update:own-status",
+    "tasks:delete",
   ],
 
   manager: [
@@ -50,6 +62,12 @@ export const permissions = {
     "deals:read",
     "deals:create",
     "deals:update",
+
+    "tasks:read",
+    "tasks:create",
+    "tasks:update",
+    "tasks:update:own-status",
+    "tasks:delete",
   ],
 
   salesperson: [
@@ -63,5 +81,9 @@ export const permissions = {
     "deals:read",
     "deals:create",
     "deals:update",
+
+    "tasks:read",
+    "tasks:create",
+    "tasks:update:own-status",
   ],
 };

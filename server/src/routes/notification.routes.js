@@ -12,6 +12,7 @@ import {
   getNotificationsController,
   getUnreadNotificationCountController,
   markNotificationAsReadController,
+  markAllNotificationsAsReadController,
 } from "../controllers/notification.controller.js";
 
 const router = Router();
@@ -42,5 +43,15 @@ router.patch(
   validateObjectId("notificationId"),
   markNotificationAsReadController
 );
+
+
+router.patch(
+  "/:organizationId/read-all",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("notifications:read"),
+  markAllNotificationsAsReadController
+);
+
 
 export default router;

@@ -5,12 +5,13 @@ import authenticate from "../middleware/auth.middleware.js";
 import authorizeOrganization from "../middleware/organization.middleware.js";
 import requirePermission from "../middleware/permission.middleware.js";
 import validate from "../middleware/validate.middleware.js";
-
+import validateObjectId from "../middleware/object-id.middleware.js";
 import { notificationQuerySchema } from "../validators/notification.validator.js";
 
 import {
   getNotificationsController,
   getUnreadNotificationCountController,
+  markNotificationAsReadController,
 } from "../controllers/notification.controller.js";
 
 const router = Router();
@@ -31,6 +32,15 @@ router.get(
   authorizeOrganization,
   requirePermission("notifications:read"),
   getUnreadNotificationCountController
+);
+
+router.patch(
+  "/:organizationId/:notificationId/read",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("notifications:read"),
+  validateObjectId("notificationId"),
+  markNotificationAsReadController
 );
 
 export default router;

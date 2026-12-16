@@ -2,6 +2,7 @@
 import {
   getNotifications,
   getUnreadNotificationCount,
+  markNotificationAsRead,
 } from "../services/notification.service.js";
 
 export const getNotificationsController = async (req, res) => {
@@ -31,6 +32,23 @@ export const getUnreadNotificationCountController = async (req, res) => {
     status: "success",
     data: {
       unreadCount: count,
+    },
+  });
+};
+
+
+export const markNotificationAsReadController = async (req, res) => {
+  const notification = await markNotificationAsRead({
+    notificationId: req.params.notificationId,
+    recipient: req.user.id,
+    organizationId: req.organization._id,
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "Notification marked as read",
+    data: {
+      notification,
     },
   });
 };

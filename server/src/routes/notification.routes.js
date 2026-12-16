@@ -10,6 +10,7 @@ import { notificationQuerySchema } from "../validators/notification.validator.js
 
 import {
   getNotificationsController,
+  getUnreadNotificationCountController,
 } from "../controllers/notification.controller.js";
 
 const router = Router();
@@ -22,6 +23,14 @@ router.get(
   requirePermission("notifications:read"),
   validate(notificationQuerySchema, "query"),
   getNotificationsController
+);
+
+router.get(
+  "/:organizationId/unread-count",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("notifications:read"),
+  getUnreadNotificationCountController
 );
 
 export default router;

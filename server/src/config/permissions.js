@@ -27,6 +27,8 @@ export const permissions = {
     "tasks:update",
     "tasks:update:own-status",
     "tasks:delete",
+
+    "notifications:read"
   ],
 
   admin: [
@@ -56,6 +58,8 @@ export const permissions = {
     "tasks:update",
     "tasks:update:own-status",
     "tasks:delete",
+
+    "notifications:read"
   ],
 
   manager: [
@@ -79,6 +83,8 @@ export const permissions = {
     "tasks:update",
     "tasks:update:own-status",
     "tasks:delete",
+
+    "notifications:read"
   ],
 
   salesperson: [
@@ -99,5 +105,7 @@ export const permissions = {
     "tasks:read",
     "tasks:create",
     "tasks:update:own-status",
+
+    "notifications:read"
   ],
 };

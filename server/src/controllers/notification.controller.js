@@ -4,6 +4,7 @@ import {
   getUnreadNotificationCount,
   markNotificationAsRead,
   markAllNotificationsAsRead,
+  deleteNotification,
 } from "../services/notification.service.js";
 
 export const getNotificationsController = async (req, res) => {
@@ -68,4 +69,17 @@ export const markAllNotificationsAsReadController = async (req, res) => {
   });
 };
 
+
+export const deleteNotificationController = async (req, res) => {
+  await deleteNotification({
+    notificationId: req.params.notificationId,
+    recipient: req.user.id,
+    organizationId: req.organization._id,
+  });
+
+  res.status(200).json({
+    status: "success",
+    message: "Notification deleted successfully",
+  });
+};
 

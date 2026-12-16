@@ -13,6 +13,7 @@ import {
   getUnreadNotificationCountController,
   markNotificationAsReadController,
   markAllNotificationsAsReadController,
+  deleteNotificationController,
 } from "../controllers/notification.controller.js";
 
 const router = Router();
@@ -51,6 +52,16 @@ router.patch(
   authorizeOrganization,
   requirePermission("notifications:read"),
   markAllNotificationsAsReadController
+);
+
+
+router.delete(
+  "/:organizationId/:notificationId",
+  authenticate,
+  authorizeOrganization,
+  requirePermission("notifications:read"),
+  validateObjectId("notificationId"),
+  deleteNotificationController
 );
 
 

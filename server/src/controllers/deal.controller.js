@@ -78,6 +78,7 @@ export const updateDealController = async (req, res, next) => {
   try {
     const deal = await updateDeal({
       organizationId: req.organization._id,
+      userId: req.user.id,
       dealId: req.params.dealId,
       data: req.body,
     });

@@ -73,6 +73,7 @@ export const getLeadsController = async (req, res) => {
 export const updateLeadController = async (req, res) => {
   const lead = await updateLead({
     organizationId: req.organization._id,
+    userId: req.user.id,
     leadId: req.params.leadId,
     data: req.body,
   });

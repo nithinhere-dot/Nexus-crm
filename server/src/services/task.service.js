@@ -1,9 +1,12 @@
 
 import Task from "../models/Task.js";
 import Membership from "../models/Membership.js";
+import { createNotification } from "./notification.service.js";
 import Customer from "../models/Customer.js";
 import Lead from "../models/Lead.js";
 import Deal from "../models/Deal.js";
+
+import mongoose from "mongoose";
 
 const ASSIGNMENT_HIERARCHY = {
   owner: ["admin", "manager", "salesperson"],
@@ -88,6 +91,7 @@ const validateRelatedDocument = async ({
   }
 };
 
+
 export const createTask = async ({
   taskData,
   organizationId,
@@ -107,15 +111,45 @@ export const createTask = async ({
     }),
   ]);
 
-  const task = await Task.create({
-    ...taskData,
-    organization: organizationId,
-    createdBy: userId,
-    assignedBy: userId,
-    assignedTo,
-  });
+  const session = await mongoose.startSession();
 
-  return task;
+  try {
+    let task;
+
+    await session.withTransaction(async () => {
+      [task] = await Task.create(
+        [
+          {
+            ...taskData,
+            organization: organizationId,
+            createdBy: userId,
+            assignedBy: userId,
+            assignedTo,
+          },
+        ],
+        { session }
+      );
+
+      if (assignedTo.toString() !== userId.toString()) {
+        await createNotification({
+          recipient: assignedTo,
+          organization: organizationId,
+          type: "task_assigned",
+          title: "New task assigned",
+          message: `You have been assigned the task: ${task.title}`,
+          relatedTo: {
+            model: "Task",
+            document: task._id,
+          },
+          session,
+        });
+      }
+    });
+
+    return task;
+  } finally {
+    await session.endSession();
+  }
 };
 
 
@@ -244,51 +278,94 @@ export const updateTask = async ({
   userId,
   updateData,
 }) => {
-  const task = await Task.findOne({
-    _id: taskId,
-    organization: organizationId,
-    isDeleted: false,
-  });
+  const session = await mongoose.startSession();
 
-  if (!task) {
-    const error = new Error("Task not found");
-    error.statusCode = 404;
-    throw error;
-  }
+  try {
+    let task;
 
-  // Validate a new assignee if the task is being reassigned.
-  if (updateData.assignedTo) {
-    await validateTaskAssignment({
-      organizationId,
-      assignerId: userId,
-      assigneeId: updateData.assignedTo,
+    await session.withTransaction(async () => {
+      task = await Task.findOne({
+        _id: taskId,
+        organization: organizationId,
+        isDeleted: false,
+      }).session(session);
+
+      if (!task) {
+        const error = new Error("Task not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      const updates = { ...updateData };
+      let isReassignment = false;
+
+      // Validate and record genuine reassignment.
+      if (updates.assignedTo) {
+        isReassignment =
+          task.assignedTo.toString() !== updates.assignedTo.toString();
+
+        if (isReassignment) {
+          await validateTaskAssignment({
+            organizationId,
+            assignerId: userId,
+            assigneeId: updates.assignedTo,
+          });
+
+          updates.assignedBy = userId;
+        } else {
+          delete updates.assignedTo;
+        }
+      }
+
+      // Validate the related document.
+      if (updates.relatedTo) {
+        await validateRelatedDocument({
+          organizationId,
+          relatedTo: updates.relatedTo,
+        });
+      }
+
+      // Maintain completion timestamp.
+      if (updates.status) {
+        if (updates.status === "completed") {
+          if (task.status !== "completed") {
+            updates.completedAt = new Date();
+          }
+        } else {
+          updates.completedAt = null;
+        }
+      }
+
+      Object.assign(task, updates);
+
+      await task.save({ session });
+
+      // Notify the new assignee after a genuine reassignment.
+      if (
+        isReassignment &&
+        task.assignedTo.toString() !== userId.toString()
+      ) {
+        await createNotification({
+          recipient: task.assignedTo,
+          organization: organizationId,
+          type: "task_reassigned",
+          title: "Task reassigned to you",
+          message: `The task has been reassigned to you: ${task.title}`,
+          relatedTo: {
+            model: "Task",
+            document: task._id,
+          },
+          session,
+        });
+      }
     });
 
-    // Record who performed the latest assignment.
-    updateData.assignedBy = userId;
+    return task;
+  } finally {
+    await session.endSession();
   }
-
-  // Validate the related Customer, Lead, or Deal.
-  if (updateData.relatedTo) {
-    await validateRelatedDocument({
-      organizationId,
-      relatedTo: updateData.relatedTo,
-    });
-  }
-
-  // Maintain completion timestamp.
-  if (updateData.status === "completed") {
-    updateData.completedAt = new Date();
-  } else if (updateData.status) {
-    updateData.completedAt = null;
-  }
-
-  Object.assign(task, updateData);
-
-  await task.save();
-
-  return task;
 };
+
 
 export const updateTaskStatus = async ({
   taskId,

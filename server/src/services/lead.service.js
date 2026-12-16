@@ -1,6 +1,7 @@
 
 import Lead from "../models/Lead.js";
 import Membership from "../models/Membership.js";
+import { createNotification } from "./notification.service.js";
 import mongoose from "mongoose";
 import Customer from "../models/Customer.js";
 
@@ -161,45 +162,80 @@ export const getLeads = async ({
   };
 };
 
-
 export const updateLead = async ({
   organizationId,
+  userId,
   leadId,
   data,
 }) => {
-  // Find the lead within the current organization.
-  const lead = await Lead.findOne({
-    _id: leadId,
-    organization: organizationId,
-    isDeleted: { $ne: true },
-  });
+  const hasAssignmentUpdate =
+    Object.prototype.hasOwnProperty.call(data, "assignedTo");
 
-  if (!lead) {
-    const error = new Error("Lead not found");
-    error.statusCode = 404;
-    throw error;
-  }
+  let isReassignment = false;
 
-  // Verify that the assigned user is an active organization member.
-  if (
-    Object.prototype.hasOwnProperty.call(data, "assignedTo") &&
-    data.assignedTo !== null
-  ) {
+  // Validate the new assignee.
+  if (hasAssignmentUpdate && data.assignedTo !== null) {
     await verifyOrganizationMember(
       organizationId,
       data.assignedTo
     );
   }
 
-  // Update only the fields accepted by the validator.
-  Object.assign(lead, data);
+  const session = await mongoose.startSession();
 
-  await lead.save();
+  try {
+    let lead;
 
-  return lead;
+    await session.withTransaction(async () => {
+      lead = await Lead.findOne({
+        _id: leadId,
+        organization: organizationId,
+        isDeleted: { $ne: true },
+      }).session(session);
+
+      if (!lead) {
+        const error = new Error("Lead not found");
+        error.statusCode = 404;
+        throw error;
+      }
+
+      // Detect an actual change to the assignee.
+      if (hasAssignmentUpdate && data.assignedTo !== null) {
+        isReassignment =
+          !lead.assignedTo ||
+          lead.assignedTo.toString() !== data.assignedTo.toString();
+      }
+
+      // Update only the validated fields.
+      Object.assign(lead, data);
+
+      await lead.save({ session });
+
+      // Notify the new assignee, unless the updater assigned it to themselves.
+      if (
+        isReassignment &&
+        lead.assignedTo.toString() !== userId.toString()
+      ) {
+        await createNotification({
+          recipient: lead.assignedTo,
+          organization: organizationId,
+          type: "lead_assigned",
+          title: "New lead assigned",
+          message: `A lead has been assigned to you: ${lead.name}`,
+          relatedTo: {
+            model: "Lead",
+            document: lead._id,
+          },
+          session,
+        });
+      }
+    });
+
+    return lead;
+  } finally {
+    await session.endSession();
+  }
 };
-
-
 
 // Soft-delete a lead.
 export const deleteLead = async ({
@@ -230,8 +266,6 @@ export const deleteLead = async ({
 
   return lead;
 };
-
-
 
 export const convertLead = async ({
   organizationId,

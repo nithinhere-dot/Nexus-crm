@@ -13,6 +13,7 @@ const startServer = async () => {
 
     const server = createServer(app);
 
+    // Initialize the socket server
     initializeSocketServer(server);
 
     server.listen(env.PORT, () => {

@@ -17,11 +17,12 @@ export const initializeSocketServer = (httpServer) => {
 
 io.use(authenticateSocket);
 
-io.on("connection", (socket) => {
+io.on("connection", async (socket) => {
   logger.info(
     {userId:socket.data.user.id,socketId:socket.id},"Socket connected"
   )
-  
+  await socket.join(`user:${socket.data.user.id}`)
+
   registerSocketHandlers(socket)
 
 });

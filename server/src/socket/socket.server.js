@@ -1,6 +1,9 @@
 
 import { Server } from "socket.io";
 import { env } from "../config/env.js";
+import { authenticateSocket } from "./socket.middleware.js";
+import logger from "../config/logger.js";
+import { registerSocketHandlers } from "./socket.handlers.js";
 
 let io;
 
@@ -11,6 +14,17 @@ export const initializeSocketServer = (httpServer) => {
       credentials: true,
     },
   });
+
+io.use(authenticateSocket);
+
+io.on("connection", (socket) => {
+  logger.info(
+    {userId:socket.data.user.id,socketId:socket.id},"Socket connected"
+  )
+  
+  registerSocketHandlers(socket)
+
+});
 
   return io;
 };

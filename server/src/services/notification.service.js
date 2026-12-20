@@ -1,5 +1,6 @@
 
 import Notification from "../models/Notification.js";
+import {getIO} from "../socket/socket.server.js"
 
 // Create a notification for a recipient.
 
@@ -22,6 +23,7 @@ export const createNotification = async ({
   });
 
   await notification.save({ session });
+
 
   return notification;
 };

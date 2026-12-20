@@ -4,6 +4,7 @@ import Customer from "../models/Customer.js";
 import { verifyOrganizationMember } from "./customer.service.js";
 import mongoose from "mongoose";
 import { createNotification } from "./notification.service.js";
+import {getIO} from "../socket/socket.server.js"
 
 export const createDeal = async ({
   organizationId,
@@ -147,8 +148,11 @@ export const updateDeal = async ({
 
   try {
     let updatedDeal;
+    let notification=null;
 
     await session.withTransaction(async () => {
+      notification=null;
+      
       const existingDeal = await Deal.findOne({
         _id: dealId,
         organization: organizationId,
@@ -200,7 +204,7 @@ export const updateDeal = async ({
         isReassignment &&
         updatedDeal.assignedTo.toString() !== userId.toString()
       ) {
-        await createNotification({
+        notification=await createNotification({
           recipient: updatedDeal.assignedTo,
           organization: organizationId,
           type: "deal_assigned",
@@ -217,7 +221,7 @@ export const updateDeal = async ({
         updatedDeal.assignedTo &&
         updatedDeal.assignedTo.toString() !== userId.toString()
       ) {
-        await createNotification({
+        notification=await createNotification({
           recipient: updatedDeal.assignedTo,
           organization: organizationId,
           type: "deal_updated",
@@ -231,6 +235,12 @@ export const updateDeal = async ({
         });
       }
     });
+
+    if(notification){
+      getIO()
+        .to(`user:${updatedDeal.assignedTo}`)
+        .emit("notification:new", notification)
+    }
 
     return Deal.populate(updatedDeal, [
       { path: "customer", select: "name email" },

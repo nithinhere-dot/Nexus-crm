@@ -4,6 +4,7 @@ import Membership from "../models/Membership.js";
 import { createNotification } from "./notification.service.js";
 import mongoose from "mongoose";
 import Customer from "../models/Customer.js";
+import {getIO} from "../socket/socket.server.js"
 
 const verifyOrganizationMember = async (organizationId, userId) => {
   const membership = await Membership.exists({
@@ -172,6 +173,7 @@ export const updateLead = async ({
     Object.prototype.hasOwnProperty.call(data, "assignedTo");
 
   let isReassignment = false;
+  let notification = null;
 
   // Validate the new assignee.
   if (hasAssignmentUpdate && data.assignedTo !== null) {
@@ -187,6 +189,8 @@ export const updateLead = async ({
     let lead;
 
     await session.withTransaction(async () => {
+      isReassignment=false;
+      notification = null;
       lead = await Lead.findOne({
         _id: leadId,
         organization: organizationId,
@@ -216,7 +220,7 @@ export const updateLead = async ({
         isReassignment &&
         lead.assignedTo.toString() !== userId.toString()
       ) {
-        await createNotification({
+        notification=await createNotification({
           recipient: lead.assignedTo,
           organization: organizationId,
           type: "lead_assigned",
@@ -230,6 +234,12 @@ export const updateLead = async ({
         });
       }
     });
+
+    if(notification){
+      getIO()
+        .to(`user:${notification.recipient}`)
+        .emit("notification:new", notification)
+    }
 
     return lead;
   } finally {

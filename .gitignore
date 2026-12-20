@@ -8,3 +8,5 @@ coverage/
 .DS_Store
 *.log
 server/cookies.txt
+server/infrastructure/minio/.env
+server/infrastructure/minio/data/**

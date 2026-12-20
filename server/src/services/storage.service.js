@@ -52,3 +52,28 @@ export const generateDownloadUrl = async ({ storageKey }) => {
 
   return downloadUrl;
 };
+
+export const getObjectMetadata = async ({ storageKey }) => {
+  const command = new HeadObjectCommand({
+    Bucket: BUCKET,
+    Key: storageKey,
+  });
+
+  const metadata = await storageClient.send(command);
+
+  return {
+    size: metadata.ContentLength,
+    mimeType: metadata.ContentType,
+    etag: metadata.ETag,
+    lastModified: metadata.LastModified,
+  };
+};
+
+export const deleteObject = async ({ storageKey }) => {
+  const command = new DeleteObjectCommand({
+    Bucket: BUCKET,
+    Key: storageKey,
+  });
+
+  await storageClient.send(command);
+};

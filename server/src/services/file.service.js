@@ -1,0 +1,145 @@
+import { randomUUID } from "node:crypto";
+
+import Customer from "../models/customer.js";
+import Lead from "../models/Lead.js";
+import Deal from "../models/Deal.js";
+import { generateUploadUrl } from "./storage.service.js";
+import File from "../models/File.js";
+import {
+  generateUploadUrl,
+  getObjectMetadata,
+} from "./storage.service.js";
+
+
+export const initiateUpload = async ({
+  fileData,
+  organizationId,
+  userId,
+}) => {
+  // Validate the related document, if provided.
+  if (fileData.relatedTo) {
+    const models = {
+      Customer,
+      Lead,
+      Deal,
+    };
+
+    const RelatedModel = models[fileData.relatedTo.model];
+
+    const relatedDocument = await RelatedModel.findOne({
+      _id: fileData.relatedTo.document,
+      organization: organizationId,
+      isDeleted: { $ne: true },
+    });
+
+    if (!relatedDocument) {
+      const error = new Error("Related document not found");
+      error.statusCode = 404;
+      throw error;
+    }
+  }
+
+  // Generate a unique storage key.
+  const storageKey =
+    `organizations/${organizationId}/users/${userId}/files/${randomUUID()}`;
+
+  // Create a pending file document.
+  const file = await File.create({
+    organization: organizationId,
+    originalName: fileData.originalName,
+    storageKey,
+    mimeType: fileData.mimeType,
+    size: fileData.size,
+    uploadedBy: userId,
+    relatedTo: fileData.relatedTo,
+    status: "pending",
+    uploadExpiresAt: new Date(Date.now() + 5 * 60 * 1000),
+  });
+
+  try {
+    // Generate the temporary upload URL.
+    const uploadUrl = await generateUploadUrl({
+      storageKey,
+      mimeType: fileData.mimeType,
+      size: fileData.size,
+    });
+
+    return {
+      fileId: file._id,
+      uploadUrl,
+      expiresIn: 300,
+    };
+  } catch (error) {
+    // Mark the pending document as deleted if URL generation fails.
+    await File.updateOne(
+      { _id: file._id },
+      { $set: { isDeleted: true } }
+    );
+
+    throw error;
+  }
+};
+
+export const completeUpload = async ({ fileId, organizationId, userId }) => {
+  // Find the pending upload belonging to this user and organization.
+  const file = await File.findOne({
+    _id: fileId,
+    organization: organizationId,
+    uploadedBy: userId,
+    status: "pending",
+    isDeleted: false,
+    uploadExpiresAt: { $gt: new Date() },
+  });
+
+  if (!file) {
+    const error = new Error("Upload session not found or expired");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  // Verify that the object actually exists in storage.
+  const metadata = await getObjectMetadata({
+    storageKey: file.storageKey,
+  });
+
+  // Verify the uploaded object's metadata.
+  if (metadata.size !== file.size) {
+    const error = new Error("Uploaded file size does not match");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  if (metadata.mimeType !== file.mimeType) {
+    const error = new Error("Uploaded file type does not match");
+    error.statusCode = 400;
+    throw error;
+  }
+
+  // Mark the upload as completed.
+  const completedFile = await File.findOneAndUpdate(
+    {
+      _id: file._id,
+      organization: organizationId,
+      uploadedBy: userId,
+      status: "pending",
+    },
+    {
+      $set: {
+        status: "ready",
+        uploadExpiresAt: null,
+      },
+    },
+    {
+      new: true,
+      runValidators: true,
+    }
+  );
+
+  if (!completedFile) {
+    const error = new Error("Upload has already been completed");
+    error.statusCode = 409;
+    throw error;
+  }
+
+  return completedFile;
+};

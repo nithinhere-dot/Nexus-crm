@@ -43,7 +43,16 @@ const fileSchema = new Schema(
       ref: "User",
       required: true,
     },
-
+    status: {
+      type: String,
+      enum: ["pending", "ready"],
+      default: "pending",
+      required: true,
+    },
+    uploadExpiresAt: {
+      type: Date,
+      default: null,
+    },
     relatedTo: {
       model: {
         type: String,

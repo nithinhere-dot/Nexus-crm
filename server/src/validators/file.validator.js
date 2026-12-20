@@ -42,16 +42,12 @@ export const createFileSchema = z.object({
 
   relatedTo: z
     .object({
-        model: z.enum(["Customer", "Lead", "Deal"]).optional(),
-        document: objectIdSchema.optional(),
+      model: z.enum(["Customer", "Lead", "Deal"]),
+      document: objectIdSchema,
     })
-    .optional()
-    .superRefine((value, ctx) => {
-        if (Boolean(value.model) !== Boolean(value.document)) {
-        ctx.addIssue({
-            code: "custom",
-            message: "Both model and document must be provided",
-        });
-        }
-    }),
+    .optional(),
+});
+
+export const completeUploadSchema = z.object({
+  fileId: objectIdSchema,
 });

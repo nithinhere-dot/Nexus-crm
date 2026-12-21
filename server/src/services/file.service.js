@@ -1,9 +1,8 @@
 import { randomUUID } from "node:crypto";
 
-import Customer from "../models/customer.js";
+import Customer from "../models/Customer.js";
 import Lead from "../models/Lead.js";
 import Deal from "../models/Deal.js";
-import { generateUploadUrl } from "./storage.service.js";
 import File from "../models/File.js";
 import {
   generateUploadUrl,

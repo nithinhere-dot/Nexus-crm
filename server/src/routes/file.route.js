@@ -4,6 +4,7 @@ import { Router } from "express";
 import {
   initiateFileUpload,
   completeFileUpload,
+  getOrganizationFiles
 } from "../controllers/file.controller.js";
 
 import { authenticate } from "../middlewares/auth.middleware.js";
@@ -13,6 +14,7 @@ import { validate } from "../middlewares/validate.middleware.js";
 import {
   createFileSchema,
   completeUploadSchema,
+  getFilesSchema
 } from "../validators/file.validator.js";
 
 const router = Router();
@@ -31,6 +33,13 @@ router.post(
   authorizeOrganization,
   validate(completeUploadSchema),
   completeFileUpload
+);
+
+router.get(
+  "/:organizationId",
+  authorizeOrganization,
+  validate(getFilesSchema, "query"),
+  getOrganizationFiles
 );
 
 export default router;

@@ -51,3 +51,18 @@ export const createFileSchema = z.object({
 export const completeUploadSchema = z.object({
   fileId: objectIdSchema,
 });
+
+export const getFilesSchema = z.object({
+  page: z.coerce.number().int().positive().default(1),
+
+  limit: z.coerce.number().int().positive().max(100).default(10),
+
+  relatedModel: z.enum(["Customer", "Lead", "Deal"]).optional(),
+
+  relatedDocument: objectIdSchema.optional(),
+}).refine(
+  (data) => Boolean(data.relatedModel) === Boolean(data.relatedDocument),
+  {
+    message: "Both relatedModel and relatedDocument must be provided",
+  }
+);

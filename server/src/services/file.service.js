@@ -142,3 +142,54 @@ export const completeUpload = async ({ fileId, organizationId, userId }) => {
 
   return completedFile;
 };
+
+
+export const getFiles = async ({
+  organizationId,
+  query,
+}) => {
+  const {
+    page = 1,
+    limit = 10,
+    relatedModel,
+    relatedDocument,
+  } = query;
+
+  const filter = {
+    organization: organizationId,
+    isDeleted: false,
+    status: "ready",
+  };
+
+  // Filter files attached to a specific document.
+  if (relatedModel && relatedDocument) {
+    filter["relatedTo.model"] = relatedModel;
+    filter["relatedTo.document"] = relatedDocument;
+  }
+
+  const skip = (page - 1) * limit;
+
+  const [files, totalFiles] = await Promise.all([
+    File.find(filter)
+      .select("-storageKey -__v")
+      .populate("uploadedBy", "name email")
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .lean(),
+
+    File.countDocuments(filter),
+  ]);
+
+  return {
+    files,
+    pagination: {
+      totalFiles,
+      currentPage: page,
+      totalPages: Math.ceil(totalFiles / limit),
+      limit,
+      hasNextPage: page * limit < totalFiles,
+      hasPreviousPage: page > 1,
+    },
+  };
+};

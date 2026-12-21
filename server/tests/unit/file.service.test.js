@@ -11,6 +11,7 @@ import {
 import {
   completeUpload,
   initiateUpload,
+  getFiles
 } from "../../src/services/file.service.js";
 
 vi.mock("node:crypto", () => ({
@@ -35,6 +36,8 @@ vi.mock("../../src/models/File.js", () => ({
     updateOne: vi.fn(),
     findOne: vi.fn(),
     findOneAndUpdate: vi.fn(),
+    find: vi.fn(),
+    countDocuments: vi.fn(),
   },
 }));
 
@@ -132,6 +135,53 @@ describe("file service", () => {
     })).rejects.toMatchObject({
       statusCode: 400,
       message: "Uploaded file size does not match",
+    });
+    });
+    it("retrieves organization files with pagination", async () => {
+    const files = [
+      { originalName: "invoice.pdf" },
+      { originalName: "report.pdf" },
+    ];
+
+    const query = {
+      page: 1,
+      limit: 10,
+    };
+
+    const findQuery = {
+      select: vi.fn().mockReturnThis(),
+      populate: vi.fn().mockReturnThis(),
+      sort: vi.fn().mockReturnThis(),
+      skip: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue(files),
+
+    };
+
+    File.find.mockReturnValue(findQuery);
+    File.countDocuments.mockResolvedValue(2);
+
+    await expect(
+      getFiles({
+        organizationId: "org-1",
+        query,
+      })
+    ).resolves.toEqual({
+      files,
+      pagination: {
+        totalFiles: 2,
+        currentPage: 1,
+        totalPages: 1,
+        limit: 10,
+        hasNextPage: false,
+        hasPreviousPage: false,
+      },
+    });
+
+    expect(File.find).toHaveBeenCalledWith({
+      organization: "org-1",
+      isDeleted: false,
+      status: "ready",
     });
   });
 });

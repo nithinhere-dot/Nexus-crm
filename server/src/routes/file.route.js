@@ -7,9 +7,9 @@ import {
   getOrganizationFiles
 } from "../controllers/file.controller.js";
 
-import { authenticate } from "../middlewares/auth.middleware.js";
-import { authorizeOrganization } from "../middlewares/organization.middleware.js";
-import { validate } from "../middlewares/validate.middleware.js";
+import authenticate from "../middleware/auth.middleware.js";
+import authorizeOrganization from "../middleware/organization.middleware.js";
+import validate from "../middleware/validate.middleware.js";
 
 import {
   createFileSchema,

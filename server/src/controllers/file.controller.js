@@ -2,7 +2,8 @@
 import {
   initiateUpload,
   completeUpload,
-  getFiles
+  getFiles,
+  getFileDownloadUrl
 } from "../services/file.service.js";
 
 export const initiateFileUpload = async (req, res, next) => {
@@ -41,7 +42,6 @@ export const completeFileUpload = async (req, res, next) => {
   }
 };
 
-
 export const getOrganizationFiles = async (req, res, next) => {
   try {
     const result = await getFiles({
@@ -53,6 +53,22 @@ export const getOrganizationFiles = async (req, res, next) => {
       success: true,
       message: "Files retrieved successfully",
       data: result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const downloadFile = async (req, res, next) => {
+  try {
+    const result = await getFileDownloadUrl({
+      fileId: req.params.fileId,
+      organizationId: req.organization._id,
+    });
+
+    res.status(200).json({
+      success: true,
+      ...result,
     });
   } catch (error) {
     next(error);

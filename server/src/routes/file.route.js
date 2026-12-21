@@ -4,7 +4,8 @@ import { Router } from "express";
 import {
   initiateFileUpload,
   completeFileUpload,
-  getOrganizationFiles
+  getOrganizationFiles,
+  downloadFile
 } from "../controllers/file.controller.js";
 
 import authenticate from "../middleware/auth.middleware.js";
@@ -40,6 +41,12 @@ router.get(
   authorizeOrganization,
   validate(getFilesSchema, "query"),
   getOrganizationFiles
+);
+
+router.get(
+  "/:organizationId/:fileId/download",
+  authorizeOrganization,
+  downloadFile
 );
 
 export default router;

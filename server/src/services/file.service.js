@@ -7,6 +7,7 @@ import File from "../models/File.js";
 import {
   generateUploadUrl,
   getObjectMetadata,
+  generateDownloadUrl
 } from "./storage.service.js";
 
 
@@ -143,7 +144,6 @@ export const completeUpload = async ({ fileId, organizationId, userId }) => {
   return completedFile;
 };
 
-
 export const getFiles = async ({
   organizationId,
   query,
@@ -193,3 +193,28 @@ export const getFiles = async ({
     },
   };
 };
+
+export const getFileDownloadUrl = async ({ fileId, organizationId }) => {
+  const file = await File.findOne({
+    _id: fileId,
+    organization: organizationId,
+    status: "ready",
+    isDeleted: false,
+  });
+
+  if (!file) {
+    const error = new Error("File not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  const downloadUrl = await generateDownloadUrl({
+    storageKey: file.storageKey,
+  });
+
+  return {
+    downloadUrl,
+    expiresIn: 300,
+  };
+};
+

@@ -5,7 +5,8 @@ import {
   initiateFileUpload,
   completeFileUpload,
   getOrganizationFiles,
-  downloadFile
+  downloadFile,
+  deleteOrganizationFile
 } from "../controllers/file.controller.js";
 
 import authenticate from "../middleware/auth.middleware.js";
@@ -47,6 +48,12 @@ router.get(
   "/:organizationId/:fileId/download",
   authorizeOrganization,
   downloadFile
+);
+
+router.delete(
+  "/:organizationId/:fileId",
+  authorizeOrganization,
+  deleteOrganizationFile
 );
 
 export default router;

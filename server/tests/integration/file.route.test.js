@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import app from "../../src/app.js";
 import File from "../../src/models/File.js";
 import {
+  generateDownloadUrl,
   generateUploadUrl,
   getObjectMetadata,
 } from "../../src/services/storage.service.js";
@@ -186,5 +187,52 @@ describe("file routes", () => {
     const savedFile = await File.findById(fileId).lean();
     expect(savedFile.status).toBe("ready");
     expect(savedFile.uploadExpiresAt).toBeNull();
+  });
+
+  it("returns a download URL for a ready file", async () => {
+    generateUploadUrl.mockResolvedValue("https://storage.example/upload");
+    const initiateResponse = await agent
+      .post(`/api/v1/files/${organizationId}/initiate`)
+      .send({
+        originalName: "download.pdf",
+        mimeType: "application/pdf",
+        size: 100,
+      })
+      .expect(201);
+    const fileId = initiateResponse.body.data.fileId;
+
+    getObjectMetadata.mockResolvedValue({
+      size: 100,
+      mimeType: "application/pdf",
+    });
+    await agent
+      .post(`/api/v1/files/${organizationId}/complete`)
+      .send({ fileId })
+      .expect(200);
+
+    generateDownloadUrl.mockResolvedValue("https://storage.example/download");
+    await agent
+      .get(`/api/v1/files/${organizationId}/${fileId}/download`)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body).toMatchObject({
+          success: true,
+          downloadUrl: "https://storage.example/download",
+          expiresIn: 300,
+        });
+      });
+
+    expect(generateDownloadUrl).toHaveBeenCalledWith({
+      storageKey: expect.stringContaining(organizationId),
+    });
+  });
+
+  it("returns 404 when requesting a file that is not available", async () => {
+    await agent
+      .get(`/api/v1/files/${organizationId}/507f1f77bcf86cd799439011/download`)
+      .expect(404)
+      .expect(({ body }) => {
+        expect(body.message).toBe("File not found");
+      });
   });
 });

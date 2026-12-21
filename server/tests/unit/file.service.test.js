@@ -5,13 +5,15 @@ import Lead from "../../src/models/Lead.js";
 import Deal from "../../src/models/Deal.js";
 import File from "../../src/models/File.js";
 import {
+  generateDownloadUrl,
   generateUploadUrl,
   getObjectMetadata,
 } from "../../src/services/storage.service.js";
 import {
   completeUpload,
   initiateUpload,
-  getFiles
+  getFiles,
+  getFileDownloadUrl,
 } from "../../src/services/file.service.js";
 
 vi.mock("node:crypto", () => ({
@@ -42,6 +44,7 @@ vi.mock("../../src/models/File.js", () => ({
 }));
 
 vi.mock("../../src/services/storage.service.js", () => ({
+  generateDownloadUrl: vi.fn(),
   generateUploadUrl: vi.fn(),
   getObjectMetadata: vi.fn(),
 }));
@@ -183,5 +186,43 @@ describe("file service", () => {
       isDeleted: false,
       status: "ready",
     });
+  });
+
+  it("generates a download URL for a ready organization file", async () => {
+    File.findOne.mockResolvedValue({
+      storageKey: "organizations/org-1/files/file-1",
+    });
+    generateDownloadUrl.mockResolvedValue("https://storage.example/download");
+
+    await expect(getFileDownloadUrl({
+      fileId: "file-1",
+      organizationId: "org-1",
+    })).resolves.toEqual({
+      downloadUrl: "https://storage.example/download",
+      expiresIn: 300,
+    });
+
+    expect(File.findOne).toHaveBeenCalledWith({
+      _id: "file-1",
+      organization: "org-1",
+      status: "ready",
+      isDeleted: false,
+    });
+    expect(generateDownloadUrl).toHaveBeenCalledWith({
+      storageKey: "organizations/org-1/files/file-1",
+    });
+  });
+
+  it("does not generate a download URL for a missing or unavailable file", async () => {
+    File.findOne.mockResolvedValue(null);
+
+    await expect(getFileDownloadUrl({
+      fileId: "file-1",
+      organizationId: "org-1",
+    })).rejects.toMatchObject({
+      statusCode: 404,
+      message: "File not found",
+    });
+    expect(generateDownloadUrl).not.toHaveBeenCalled();
   });
 });

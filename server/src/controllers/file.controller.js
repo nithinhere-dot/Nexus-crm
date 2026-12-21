@@ -3,7 +3,8 @@ import {
   initiateUpload,
   completeUpload,
   getFiles,
-  getFileDownloadUrl
+  getFileDownloadUrl,
+  deleteFile
 } from "../services/file.service.js";
 
 export const initiateFileUpload = async (req, res, next) => {
@@ -62,6 +63,22 @@ export const getOrganizationFiles = async (req, res, next) => {
 export const downloadFile = async (req, res, next) => {
   try {
     const result = await getFileDownloadUrl({
+      fileId: req.params.fileId,
+      organizationId: req.organization._id,
+    });
+
+    res.status(200).json({
+      success: true,
+      ...result,
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+export const deleteOrganizationFile = async (req, res, next) => {
+  try {
+    const result = await deleteFile({
       fileId: req.params.fileId,
       organizationId: req.organization._id,
     });

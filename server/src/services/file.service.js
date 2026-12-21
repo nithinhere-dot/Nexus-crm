@@ -218,3 +218,32 @@ export const getFileDownloadUrl = async ({ fileId, organizationId }) => {
   };
 };
 
+export const deleteFile = async ({ fileId, organizationId }) => {
+  const file = await File.findOne({
+    _id: fileId,
+    organization: organizationId,
+    status: "ready",
+    isDeleted: false,
+  });
+
+  if (!file) {
+    const error = new Error("File not found");
+    error.statusCode = 404;
+    throw error;
+  }
+
+  await File.updateOne(
+    {
+      _id: file._id,
+      organization: organizationId,
+      isDeleted: false,
+    },
+    {
+      $set: { isDeleted: true },
+    }
+  );
+
+  await deleteObject({ storageKey: file.storageKey });
+
+  return { message: "File deleted successfully" };
+};

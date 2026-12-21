@@ -1,0 +1,137 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+import Customer from "../../src/models/Customer.js";
+import Lead from "../../src/models/Lead.js";
+import Deal from "../../src/models/Deal.js";
+import File from "../../src/models/File.js";
+import {
+  generateUploadUrl,
+  getObjectMetadata,
+} from "../../src/services/storage.service.js";
+import {
+  completeUpload,
+  initiateUpload,
+} from "../../src/services/file.service.js";
+
+vi.mock("node:crypto", () => ({
+  randomUUID: vi.fn(() => "upload-id"),
+}));
+
+vi.mock("../../src/models/Customer.js", () => ({
+  default: { findOne: vi.fn() },
+}));
+
+vi.mock("../../src/models/Lead.js", () => ({
+  default: { findOne: vi.fn() },
+}));
+
+vi.mock("../../src/models/Deal.js", () => ({
+  default: { findOne: vi.fn() },
+}));
+
+vi.mock("../../src/models/File.js", () => ({
+  default: {
+    create: vi.fn(),
+    updateOne: vi.fn(),
+    findOne: vi.fn(),
+    findOneAndUpdate: vi.fn(),
+  },
+}));
+
+vi.mock("../../src/services/storage.service.js", () => ({
+  generateUploadUrl: vi.fn(),
+  getObjectMetadata: vi.fn(),
+}));
+
+describe("file service", () => {
+  beforeEach(() => vi.resetAllMocks());
+
+  it("initiates an upload and returns the file id and URL", async () => {
+    const file = { _id: "file-1" };
+    File.create.mockResolvedValue(file);
+    generateUploadUrl.mockResolvedValue("https://upload.example");
+
+    await expect(initiateUpload({
+      fileData: {
+        originalName: "invoice.pdf",
+        mimeType: "application/pdf",
+        size: 100,
+      },
+      organizationId: "org-1",
+      userId: "user-1",
+    })).resolves.toEqual({
+      fileId: "file-1",
+      uploadUrl: "https://upload.example",
+      expiresIn: 300,
+    });
+  });
+
+  it("rejects an invalid related document", async () => {
+    Customer.findOne.mockResolvedValue(null);
+
+    await expect(initiateUpload({
+      fileData: {
+        originalName: "invoice.pdf",
+        mimeType: "application/pdf",
+        size: 100,
+        relatedTo: { model: "Customer", document: "missing" },
+      },
+      organizationId: "org-1",
+      userId: "user-1",
+    })).rejects.toMatchObject({
+      statusCode: 404,
+      message: "Related document not found",
+    });
+  });
+
+  it("marks an upload deleted when URL generation fails", async () => {
+    const file = { _id: "file-1" };
+    File.create.mockResolvedValue(file);
+    generateUploadUrl.mockRejectedValue(new Error("S3 unavailable"));
+
+    await expect(initiateUpload({
+      fileData: { originalName: "file.pdf", mimeType: "application/pdf", size: 100 },
+      organizationId: "org-1",
+      userId: "user-1",
+    })).rejects.toThrow("S3 unavailable");
+    expect(File.updateOne).toHaveBeenCalled();
+  });
+
+  it("completes an upload after validating metadata", async () => {
+    const file = {
+      _id: "file-1",
+      storageKey: "org/file",
+      size: 100,
+      mimeType: "application/pdf",
+    };
+    const completed = { ...file, status: "ready" };
+    File.findOne.mockResolvedValue(file);
+    getObjectMetadata.mockResolvedValue({ size: 100, mimeType: "application/pdf" });
+    File.findOneAndUpdate.mockResolvedValue(completed);
+
+    await expect(completeUpload({
+      fileId: "file-1",
+      organizationId: "org-1",
+      userId: "user-1",
+    })).resolves.toBe(completed);
+  });
+
+  it("rejects mismatched object metadata", async () => {
+    File.findOne.mockResolvedValue({
+      _id: "file-1",
+      storageKey: "org/file",
+      size: 100,
+      mimeType: "application/pdf",
+    });
+    getObjectMetadata.mockResolvedValue({ size: 99, mimeType: "application/pdf" });
+
+    await expect(completeUpload({
+      fileId: "file-1",
+      organizationId: "org-1",
+      userId: "user-1",
+    })).rejects.toMatchObject({
+      statusCode: 400,
+      message: "Uploaded file size does not match",
+    });
+  });
+});

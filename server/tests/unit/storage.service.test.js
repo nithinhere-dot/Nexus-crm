@@ -7,6 +7,7 @@ import {
   generateDownloadUrl,
   generateUploadUrl,
   getObjectMetadata,
+  listObjects,
 } from "../../src/services/storage.service.js";
 
 vi.mock("@aws-sdk/client-s3", () => ({
@@ -14,6 +15,7 @@ vi.mock("@aws-sdk/client-s3", () => ({
   GetObjectCommand: vi.fn(function (input) { this.input = input; }),
   HeadObjectCommand: vi.fn(function (input) { this.input = input; }),
   DeleteObjectCommand: vi.fn(function (input) { this.input = input; }),
+  ListObjectsV2Command: vi.fn(function (input) { this.input = input; }),
 }));
 
 vi.mock("@aws-sdk/s3-request-presigner", () => ({
@@ -77,5 +79,47 @@ describe("storage service", () => {
 
     await expect(deleteObject({ storageKey: "file.pdf" })).resolves.toBeUndefined();
     expect(storageClient.send).toHaveBeenCalledOnce();
+  });
+
+  it("lists objects and returns the continuation token", async () => {
+    const objects = [{ Key: "organizations/org-1/file.pdf" }];
+    storageClient.send.mockResolvedValue({
+      Contents: objects,
+      NextContinuationToken: "next-page",
+      IsTruncated: true,
+    });
+
+    await expect(listObjects({
+      continuationToken: "current-page",
+      maxKeys: 25,
+    })).resolves.toEqual({
+      objects,
+      nextContinuationToken: "next-page",
+      isTruncated: true,
+    });
+
+    expect(storageClient.send.mock.calls[0][0].input).toEqual({
+      Bucket: "test-bucket",
+      Prefix: "organizations/",
+      MaxKeys: 25,
+      ContinuationToken: "current-page",
+    });
+  });
+
+  it("uses the default page size and handles an empty object list", async () => {
+    storageClient.send.mockResolvedValue({});
+
+    await expect(listObjects()).resolves.toEqual({
+      objects: [],
+      nextContinuationToken: undefined,
+      isTruncated: undefined,
+    });
+
+    expect(storageClient.send.mock.calls[0][0].input).toEqual({
+      Bucket: "test-bucket",
+      Prefix: "organizations/",
+      MaxKeys: 1000,
+      ContinuationToken: undefined,
+    });
   });
 });

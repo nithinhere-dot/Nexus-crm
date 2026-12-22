@@ -9,6 +9,7 @@ import {
   getObjectMetadata,
   generateDownloadUrl,
   deleteObject,
+  listObjects,
 } from "./storage.service.js";
 
 
@@ -291,6 +292,72 @@ export const cleanupExpiredUploads = async ({
 
   return {
     processed: expiredFiles.length,
+    deleted,
+    failed,
+  };
+};
+
+export const cleanupOrphanedObjects = async ({
+  gracePeriodHours = 24,
+  batchSize = 1000,
+  now = new Date(),
+} = {}) => {
+  const cutoffDate = new Date(
+    now.getTime() - gracePeriodHours * 60 * 60 * 1000
+  );
+
+  let continuationToken;
+  let scanned = 0;
+  let deleted = 0;
+  let failed = 0;
+
+  do {
+    const result = await listObjects({
+      continuationToken,
+      maxKeys: batchSize,
+    });
+
+    const eligibleObjects = result.objects.filter(
+      (object) =>
+        object.Key &&
+        object.LastModified &&
+        object.LastModified < cutoffDate
+    );
+
+    scanned += eligibleObjects.length;
+
+    const storageKeys = eligibleObjects.map((object) => object.Key);
+
+    const existingFiles = storageKeys.length
+      ? await File.find({
+          storageKey: { $in: storageKeys },
+        })
+          .select("storageKey")
+          .lean()
+      : [];
+
+    const existingKeys = new Set(
+      existingFiles.map((file) => file.storageKey)
+    );
+
+    const orphanedObjects = eligibleObjects.filter(
+      (object) => !existingKeys.has(object.Key)
+    );
+
+    for (const object of orphanedObjects) {
+      try {
+        await deleteObject({ storageKey: object.Key });
+        deleted++;
+      } catch (error) {
+        failed++;
+      }
+    }
+
+    continuationToken = result.nextContinuationToken;
+  } while (continuationToken);
+
+  return {
+    scanned,
     deleted,
     failed,
   };

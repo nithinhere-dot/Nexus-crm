@@ -3,6 +3,7 @@ import {
   GetObjectCommand,
   HeadObjectCommand,
   DeleteObjectCommand,
+  ListObjectsV2Command,
 } from "@aws-sdk/client-s3";
 
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -78,4 +79,24 @@ export const deleteObject = async ({ storageKey }) => {
   });
 
   await storageClient.send(command);
+};
+
+export const listObjects = async ({
+  continuationToken,
+  maxKeys = 1000,
+} = {}) => {
+  const command = new ListObjectsV2Command({
+    Bucket: BUCKET,
+    Prefix: "organizations/",
+    MaxKeys: maxKeys,
+    ContinuationToken: continuationToken,
+  });
+
+  const result = await storageClient.send(command);
+
+  return {
+    objects: result.Contents ?? [],
+    nextContinuationToken: result.NextContinuationToken,
+    isTruncated: result.IsTruncated,
+  };
 };

@@ -9,10 +9,12 @@ import {
   generateDownloadUrl,
   generateUploadUrl,
   getObjectMetadata,
+  listObjects,
 } from "../../src/services/storage.service.js";
 import {
   completeUpload,
   cleanupExpiredUploads,
+  cleanupOrphanedObjects,
   initiateUpload,
   getFiles,
   getFileDownloadUrl,
@@ -50,6 +52,7 @@ vi.mock("../../src/services/storage.service.js", () => ({
   generateDownloadUrl: vi.fn(),
   generateUploadUrl: vi.fn(),
   getObjectMetadata: vi.fn(),
+  listObjects: vi.fn(),
 }));
 
 describe("file service", () => {
@@ -310,5 +313,101 @@ describe("file service", () => {
 
     expect(deleteObject).not.toHaveBeenCalled();
     expect(File.updateOne).not.toHaveBeenCalled();
+  });
+
+  it("deletes old orphaned objects across storage pages", async () => {
+    const now = new Date("2026-12-22T00:00:00.000Z");
+    const oldDate = new Date("2026-12-20T00:00:00.000Z");
+    const recentDate = new Date("2026-12-21T12:00:00.000Z");
+    listObjects
+      .mockResolvedValueOnce({
+        objects: [
+          { Key: "organizations/org-1/orphan-1", LastModified: oldDate },
+          { Key: "organizations/org-1/known", LastModified: oldDate },
+          { Key: "organizations/org-1/recent", LastModified: recentDate },
+          { Key: "organizations/org-1/no-date" },
+        ],
+        nextContinuationToken: "page-2",
+      })
+      .mockResolvedValueOnce({
+        objects: [
+          { Key: "organizations/org-2/orphan-2", LastModified: oldDate },
+        ],
+      });
+
+    const existingFilesQuery = {
+      select: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue([{ storageKey: "organizations/org-1/known" }]),
+    };
+    const secondPageFilesQuery = {
+      select: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue([]),
+    };
+    File.find
+      .mockReturnValueOnce(existingFilesQuery)
+      .mockReturnValueOnce(secondPageFilesQuery);
+
+    await expect(cleanupOrphanedObjects({
+      gracePeriodHours: 24,
+      batchSize: 10,
+      now,
+    })).resolves.toEqual({
+      scanned: 3,
+      deleted: 2,
+      failed: 0,
+    });
+
+    expect(listObjects).toHaveBeenNthCalledWith(1, {
+      continuationToken: undefined,
+      maxKeys: 10,
+    });
+    expect(listObjects).toHaveBeenNthCalledWith(2, {
+      continuationToken: "page-2",
+      maxKeys: 10,
+    });
+    expect(File.find).toHaveBeenNthCalledWith(1, {
+      storageKey: {
+        $in: [
+          "organizations/org-1/orphan-1",
+          "organizations/org-1/known",
+        ],
+      },
+    });
+    expect(File.find).toHaveBeenNthCalledWith(2, {
+      storageKey: { $in: ["organizations/org-2/orphan-2"] },
+    });
+    expect(deleteObject).toHaveBeenCalledTimes(2);
+    expect(deleteObject).toHaveBeenNthCalledWith(1, {
+      storageKey: "organizations/org-1/orphan-1",
+    });
+    expect(deleteObject).toHaveBeenNthCalledWith(2, {
+      storageKey: "organizations/org-2/orphan-2",
+    });
+  });
+
+  it("counts failed orphan deletions and continues processing", async () => {
+    listObjects.mockResolvedValue({
+      objects: [
+        { Key: "organizations/org-1/orphan-1", LastModified: new Date("2026-12-20") },
+        { Key: "organizations/org-1/orphan-2", LastModified: new Date("2026-12-20") },
+      ],
+    });
+    File.find.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue([]),
+    });
+    deleteObject
+      .mockRejectedValueOnce(new Error("Storage unavailable"))
+      .mockResolvedValueOnce(undefined);
+
+    await expect(cleanupOrphanedObjects({
+      now: new Date("2026-12-22"),
+    })).resolves.toEqual({
+      scanned: 2,
+      deleted: 1,
+      failed: 1,
+    });
+
+    expect(deleteObject).toHaveBeenCalledTimes(2);
   });
 });

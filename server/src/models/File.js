@@ -69,7 +69,15 @@ const fileSchema = new Schema(
       default: false,
       index: true,
     },
+    storageCleanupStatus: {
+      type: String,
+      enum: ["not_required", "pending", "completed"],
+      default: "not_required",
+      required: true,
+      index: true,
+   },
   },
+  
   {
     timestamps: true,
   }

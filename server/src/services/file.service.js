@@ -221,12 +221,21 @@ export const getFileDownloadUrl = async ({ fileId, organizationId }) => {
 };
 
 export const deleteFile = async ({ fileId, organizationId }) => {
-  const file = await File.findOne({
-    _id: fileId,
-    organization: organizationId,
-    status: "ready",
-    isDeleted: false,
-  });
+  const file = await File.findOneAndUpdate(
+    {
+      _id: fileId,
+      organization: organizationId,
+      status: "ready",
+      isDeleted: false,
+    },
+    {
+      $set: {
+        isDeleted: true,
+        storageCleanupStatus: "pending",
+      },
+    },
+    { new: true }
+  );
 
   if (!file) {
     const error = new Error("File not found");
@@ -234,20 +243,66 @@ export const deleteFile = async ({ fileId, organizationId }) => {
     throw error;
   }
 
-  await File.updateOne(
-    {
-      _id: file._id,
-      organization: organizationId,
-      isDeleted: false,
-    },
-    {
-      $set: { isDeleted: true },
-    }
-  );
+  try {
+    await deleteObject({ storageKey: file.storageKey });
 
-  await deleteObject({ storageKey: file.storageKey });
+    await File.updateOne(
+      { _id: file._id },
+      {
+        $set: {
+          storageCleanupStatus: "completed",
+        },
+      }
+    );
+  } catch (error) {
+    // Keep cleanup status as pending for a future retry.
+    throw error;
+  }
 
   return { message: "File deleted successfully" };
+};
+
+export const retryFailedFileDeletions = async ({
+  batchSize = 100,
+} = {}) => {
+  const pendingFiles = await File.find({
+    isDeleted: true,
+    storageCleanupStatus: "pending",
+  })
+    .select("_id storageKey")
+    .limit(batchSize)
+    .lean();
+
+  let completed = 0;
+  let failed = 0;
+
+  for (const file of pendingFiles) {
+    try {
+      await deleteObject({ storageKey: file.storageKey });
+
+      await File.updateOne(
+        {
+          _id: file._id,
+          storageCleanupStatus: "pending",
+        },
+        {
+          $set: {
+            storageCleanupStatus: "completed",
+          },
+        }
+      );
+
+      completed++;
+    } catch (error) {
+      failed++;
+    }
+  }
+
+  return {
+    processed: pendingFiles.length,
+    completed,
+    failed,
+  };
 };
 
 export const cleanupExpiredUploads = async ({

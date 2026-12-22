@@ -18,6 +18,7 @@ import {
   initiateUpload,
   getFiles,
   getFileDownloadUrl,
+  retryFailedFileDeletions,
 } from "../../src/services/file.service.js";
 
 vi.mock("node:crypto", () => ({
@@ -409,5 +410,91 @@ describe("file service", () => {
     });
 
     expect(deleteObject).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries pending file deletions and marks them completed", async () => {
+    const pendingFiles = [
+      { _id: "file-1", storageKey: "organizations/org-1/file-1" },
+      { _id: "file-2", storageKey: "organizations/org-1/file-2" },
+    ];
+    const findQuery = {
+      select: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue(pendingFiles),
+    };
+    File.find.mockReturnValue(findQuery);
+
+    await expect(retryFailedFileDeletions({ batchSize: 2 })).resolves.toEqual({
+      processed: 2,
+      completed: 2,
+      failed: 0,
+    });
+
+    expect(File.find).toHaveBeenCalledWith({
+      isDeleted: true,
+      storageCleanupStatus: "pending",
+    });
+    expect(findQuery.select).toHaveBeenCalledWith("_id storageKey");
+    expect(findQuery.limit).toHaveBeenCalledWith(2);
+    expect(deleteObject).toHaveBeenNthCalledWith(1, {
+      storageKey: "organizations/org-1/file-1",
+    });
+    expect(deleteObject).toHaveBeenNthCalledWith(2, {
+      storageKey: "organizations/org-1/file-2",
+    });
+    expect(File.updateOne).toHaveBeenNthCalledWith(
+      1,
+      { _id: "file-1", storageCleanupStatus: "pending" },
+      { $set: { storageCleanupStatus: "completed" } }
+    );
+    expect(File.updateOne).toHaveBeenNthCalledWith(
+      2,
+      { _id: "file-2", storageCleanupStatus: "pending" },
+      { $set: { storageCleanupStatus: "completed" } }
+    );
+  });
+
+  it("counts failed deletion retries and continues with remaining files", async () => {
+    const pendingFiles = [
+      { _id: "file-1", storageKey: "organizations/org-1/file-1" },
+      { _id: "file-2", storageKey: "organizations/org-1/file-2" },
+    ];
+    File.find.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue(pendingFiles),
+    });
+    deleteObject
+      .mockRejectedValueOnce(new Error("Storage unavailable"))
+      .mockResolvedValueOnce(undefined);
+
+    await expect(retryFailedFileDeletions()).resolves.toEqual({
+      processed: 2,
+      completed: 1,
+      failed: 1,
+    });
+
+    expect(File.updateOne).toHaveBeenCalledOnce();
+    expect(File.updateOne).toHaveBeenCalledWith(
+      { _id: "file-2", storageCleanupStatus: "pending" },
+      { $set: { storageCleanupStatus: "completed" } }
+    );
+  });
+
+  it("returns zero counts when there are no pending file deletions", async () => {
+    File.find.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue([]),
+    });
+
+    await expect(retryFailedFileDeletions()).resolves.toEqual({
+      processed: 0,
+      completed: 0,
+      failed: 0,
+    });
+
+    expect(deleteObject).not.toHaveBeenCalled();
+    expect(File.updateOne).not.toHaveBeenCalled();
   });
 });

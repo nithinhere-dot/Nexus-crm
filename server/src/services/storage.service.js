@@ -100,3 +100,16 @@ export const listObjects = async ({
     isTruncated: result.IsTruncated,
   };
 };
+
+export const getObjectBuffer = async ({ storageKey }) => {
+  const command = new GetObjectCommand({
+    Bucket: BUCKET,
+    Key: storageKey,
+  });
+
+  const result = await storageClient.send(command);
+
+  const bytes = await result.Body.transformToByteArray();
+
+  return Buffer.from(bytes);
+};

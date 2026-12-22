@@ -10,7 +10,10 @@ import {
   generateDownloadUrl,
   deleteObject,
   listObjects,
+  getObjectBuffer,
 } from "./storage.service.js";
+
+import { validateFileSignature } from "../utils/file-signature.js";
 
 
 export const initiateUpload = async ({
@@ -83,7 +86,6 @@ export const initiateUpload = async ({
 };
 
 export const completeUpload = async ({ fileId, organizationId, userId }) => {
-  // Find the pending upload belonging to this user and organization.
   const file = await File.findOne({
     _id: fileId,
     organization: organizationId,
@@ -99,12 +101,11 @@ export const completeUpload = async ({ fileId, organizationId, userId }) => {
     throw error;
   }
 
-  // Verify that the object actually exists in storage.
+  // Verify actual object metadata.
   const metadata = await getObjectMetadata({
     storageKey: file.storageKey,
   });
 
-  // Verify the uploaded object's metadata.
   if (metadata.size !== file.size) {
     const error = new Error("Uploaded file size does not match");
     error.statusCode = 400;
@@ -117,13 +118,26 @@ export const completeUpload = async ({ fileId, organizationId, userId }) => {
     throw error;
   }
 
-  // Mark the upload as completed.
+  // Retrieve actual file contents.
+  const buffer = await getObjectBuffer({
+    storageKey: file.storageKey,
+  });
+
+  // Validate actual file signature.
+  await validateFileSignature({
+    buffer,
+    expectedMimeType: file.mimeType,
+  });
+
+  // Finalize upload only after validation succeeds.
   const completedFile = await File.findOneAndUpdate(
     {
       _id: file._id,
       organization: organizationId,
       uploadedBy: userId,
       status: "pending",
+      isDeleted: false,
+      uploadExpiresAt: { $gt: new Date() },
     },
     {
       $set: {
@@ -131,10 +145,7 @@ export const completeUpload = async ({ fileId, organizationId, userId }) => {
         uploadExpiresAt: null,
       },
     },
-    {
-      new: true,
-      runValidators: true,
-    }
+    { new: true, runValidators: true }
   );
 
   if (!completedFile) {

@@ -7,7 +7,8 @@ import File from "../models/File.js";
 import {
   generateUploadUrl,
   getObjectMetadata,
-  generateDownloadUrl
+  generateDownloadUrl,
+  deleteObject,
 } from "./storage.service.js";
 
 
@@ -246,4 +247,51 @@ export const deleteFile = async ({ fileId, organizationId }) => {
   await deleteObject({ storageKey: file.storageKey });
 
   return { message: "File deleted successfully" };
+};
+
+export const cleanupExpiredUploads = async ({
+  batchSize = 100,
+  now = new Date(),
+} = {}) => {
+  const expiredFiles = await File.find({
+    status: "pending",
+    isDeleted: false,
+    uploadExpiresAt: { $lte: now },
+  })
+    .select("_id storageKey")
+    .limit(batchSize)
+    .lean();
+
+  let deleted = 0;
+  let failed = 0;
+
+  for (const file of expiredFiles) {
+    try {
+      await deleteObject({ storageKey: file.storageKey });
+
+      await File.updateOne(
+        {
+          _id: file._id,
+          status: "pending",
+          isDeleted: false,
+        },
+        {
+          $set: {
+            isDeleted: true,
+            uploadExpiresAt: null,
+          },
+        }
+      );
+
+      deleted++;
+    } catch (error) {
+      failed++;
+    }
+  }
+
+  return {
+    processed: expiredFiles.length,
+    deleted,
+    failed,
+  };
 };

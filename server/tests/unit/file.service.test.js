@@ -5,12 +5,14 @@ import Lead from "../../src/models/Lead.js";
 import Deal from "../../src/models/Deal.js";
 import File from "../../src/models/File.js";
 import {
+  deleteObject,
   generateDownloadUrl,
   generateUploadUrl,
   getObjectMetadata,
 } from "../../src/services/storage.service.js";
 import {
   completeUpload,
+  cleanupExpiredUploads,
   initiateUpload,
   getFiles,
   getFileDownloadUrl,
@@ -44,6 +46,7 @@ vi.mock("../../src/models/File.js", () => ({
 }));
 
 vi.mock("../../src/services/storage.service.js", () => ({
+  deleteObject: vi.fn(),
   generateDownloadUrl: vi.fn(),
   generateUploadUrl: vi.fn(),
   getObjectMetadata: vi.fn(),
@@ -224,5 +227,88 @@ describe("file service", () => {
       message: "File not found",
     });
     expect(generateDownloadUrl).not.toHaveBeenCalled();
+  });
+
+  it("deletes expired uploads and marks their records deleted", async () => {
+    const now = new Date("2026-12-22T00:00:00.000Z");
+    const expiredFiles = [
+      { _id: "file-1", storageKey: "organizations/org-1/files/file-1" },
+      { _id: "file-2", storageKey: "organizations/org-1/files/file-2" },
+    ];
+    const findQuery = {
+      select: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue(expiredFiles),
+    };
+    File.find.mockReturnValue(findQuery);
+
+    await expect(cleanupExpiredUploads({ batchSize: 2, now })).resolves.toEqual({
+      processed: 2,
+      deleted: 2,
+      failed: 0,
+    });
+
+    expect(File.find).toHaveBeenCalledWith({
+      status: "pending",
+      isDeleted: false,
+      uploadExpiresAt: { $lte: now },
+    });
+    expect(findQuery.select).toHaveBeenCalledWith("_id storageKey");
+    expect(findQuery.limit).toHaveBeenCalledWith(2);
+    expect(deleteObject).toHaveBeenCalledTimes(2);
+    expect(File.updateOne).toHaveBeenNthCalledWith(
+      1,
+      { _id: "file-1", status: "pending", isDeleted: false },
+      { $set: { isDeleted: true, uploadExpiresAt: null } }
+    );
+    expect(File.updateOne).toHaveBeenNthCalledWith(
+      2,
+      { _id: "file-2", status: "pending", isDeleted: false },
+      { $set: { isDeleted: true, uploadExpiresAt: null } }
+    );
+  });
+
+  it("continues cleanup when deleting an expired object fails", async () => {
+    const expiredFiles = [
+      { _id: "file-1", storageKey: "organizations/org-1/files/file-1" },
+      { _id: "file-2", storageKey: "organizations/org-1/files/file-2" },
+    ];
+    File.find.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue(expiredFiles),
+    });
+    deleteObject
+      .mockRejectedValueOnce(new Error("Storage unavailable"))
+      .mockResolvedValueOnce(undefined);
+
+    await expect(cleanupExpiredUploads()).resolves.toEqual({
+      processed: 2,
+      deleted: 1,
+      failed: 1,
+    });
+
+    expect(File.updateOne).toHaveBeenCalledOnce();
+    expect(File.updateOne).toHaveBeenCalledWith(
+      { _id: "file-2", status: "pending", isDeleted: false },
+      { $set: { isDeleted: true, uploadExpiresAt: null } }
+    );
+  });
+
+  it("returns zero counts when there are no expired uploads", async () => {
+    File.find.mockReturnValue({
+      select: vi.fn().mockReturnThis(),
+      limit: vi.fn().mockReturnThis(),
+      lean: vi.fn().mockResolvedValue([]),
+    });
+
+    await expect(cleanupExpiredUploads()).resolves.toEqual({
+      processed: 0,
+      deleted: 0,
+      failed: 0,
+    });
+
+    expect(deleteObject).not.toHaveBeenCalled();
+    expect(File.updateOne).not.toHaveBeenCalled();
   });
 });

@@ -42,11 +42,15 @@ describe("storage service", () => {
       size: 100,
     })).resolves.toBe("https://upload.example");
 
-    expect(getSignedUrl.mock.calls[0][1].input).toMatchObject({
+    expect(getSignedUrl.mock.calls[0][1].input).toEqual({
       Bucket: "test-bucket",
       Key: "file.pdf",
       ContentType: "application/pdf",
-      ContentLength: 100,
+      IfNoneMatch: "*",
+    });
+    expect(getSignedUrl.mock.calls[0][2]).toMatchObject({
+      expiresIn: 300,
+      signableHeaders: new Set(["if-none-match"]),
     });
   });
 

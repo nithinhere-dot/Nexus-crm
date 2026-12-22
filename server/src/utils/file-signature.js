@@ -11,7 +11,8 @@ const validateTextFile = (buffer) => {
     const text = new TextDecoder("utf-8", { fatal: true }).decode(buffer);
 
     // Reject binary control characters, except common whitespace.
-    return !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(text);
+    return buffer.length > 0 &&
+      !/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/.test(text);
   } catch {
     return false;
   }

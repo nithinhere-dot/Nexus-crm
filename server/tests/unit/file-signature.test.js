@@ -16,9 +16,13 @@ const createZipBuffer = async (filePath) => {
 
 const validFileCases = [
   ["image/jpeg", () => Buffer.from([0xff, 0xd8, 0xff, 0xd9])],
-  ["image/png", () => Buffer.from([
-    0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a,
-  ])],
+  [
+    "image/png",
+    () => Buffer.from(
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/cXcAAAAASUVORK5CYII=",
+      "base64"
+    ),
+  ],
   ["image/webp", () => Buffer.from("RIFF\x00\x00\x00\x00WEBP")],
   ["application/pdf", () => Buffer.from("%PDF-1.7\n")],
   ["text/plain", () => Buffer.from("Valid UTF-8 text\n", "utf8")],

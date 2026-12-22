@@ -66,7 +66,6 @@ export const initiateUpload = async ({
     const uploadUrl = await generateUploadUrl({
       storageKey,
       mimeType: fileData.mimeType,
-      size: fileData.size,
     });
 
     return {

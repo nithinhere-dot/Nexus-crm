@@ -18,24 +18,18 @@ const BUCKET = env.S3_BUCKET_NAME;
 export const generateUploadUrl = async ({
   storageKey,
   mimeType,
-  size,
 }) => {
   const command = new PutObjectCommand({
     Bucket: BUCKET,
     Key: storageKey,
     ContentType: mimeType,
-    ContentLength: size,
+    IfNoneMatch: "*",
   });
 
-  const uploadUrl = await getSignedUrl(
-    storageClient,
-    command,
-    {
-      expiresIn: 300, // 5 minutes
-    }
-  );
-
-  return uploadUrl;
+  return await getSignedUrl(storageClient, command, {
+    expiresIn: 300,
+    signableHeaders: new Set(["if-none-match"]),
+  });
 };
 
 

@@ -6,6 +6,7 @@ import { env } from "./config/env.js";
 import logger from "./config/logger.js";
 import connectDatabase from "./config/database.js";
 import { initializeSocketServer } from "./socket/socket.server.js";
+import { initializeFileCleanupJobs } from "./jobs/file-cleanup.job.js";
 
 const startServer = async () => {
   try {
@@ -15,6 +16,9 @@ const startServer = async () => {
 
     // Initialize the socket server
     initializeSocketServer(server);
+
+    // Initialize file cleanup jobs
+    initializeFileCleanupJobs();
 
     server.listen(env.PORT, () => {
       logger.info(

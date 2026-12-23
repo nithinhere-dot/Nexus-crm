@@ -1,0 +1,19 @@
+
+services:
+  silo:
+    image: pgsty/silo:RELEASE.2026-09-16T00-00-00Z
+    container_name: nexus-minio
+
+    command: server /data --console-address ":9001"
+
+    env_file:
+      - .env
+
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+    volumes:
+      - ./data:/data
+
+    restart: unless-stopped

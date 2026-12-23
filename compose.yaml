@@ -1,0 +1,17 @@
+
+services:
+  server:
+    build:
+      context: ./server
+      dockerfile: Dockerfile
+
+    image: nexus-crm-server:1.0.0
+    container_name: nexus-crm-server
+
+    ports:
+      - "5000:5000"
+
+    env_file:
+      - ./server/.env
+
+    restart: unless-stopped

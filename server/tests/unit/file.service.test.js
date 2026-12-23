@@ -8,6 +8,7 @@ import {
   deleteObject,
   generateDownloadUrl,
   generateUploadUrl,
+  getObjectBuffer,
   getObjectMetadata,
   listObjects,
 } from "../../src/services/storage.service.js";
@@ -52,6 +53,7 @@ vi.mock("../../src/services/storage.service.js", () => ({
   deleteObject: vi.fn(),
   generateDownloadUrl: vi.fn(),
   generateUploadUrl: vi.fn(),
+  getObjectBuffer: vi.fn(),
   getObjectMetadata: vi.fn(),
   listObjects: vi.fn(),
 }));
@@ -120,6 +122,7 @@ describe("file service", () => {
     const completed = { ...file, status: "ready" };
     File.findOne.mockResolvedValue(file);
     getObjectMetadata.mockResolvedValue({ size: 100, mimeType: "application/pdf" });
+    getObjectBuffer.mockResolvedValue(Buffer.from("%PDF-1.7\n"));
     File.findOneAndUpdate.mockResolvedValue(completed);
 
     await expect(completeUpload({

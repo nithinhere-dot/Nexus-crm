@@ -6,12 +6,14 @@ import File from "../../src/models/File.js";
 import {
   generateDownloadUrl,
   generateUploadUrl,
+  getObjectBuffer,
   getObjectMetadata,
 } from "../../src/services/storage.service.js";
 
 vi.mock("../../src/services/storage.service.js", () => ({
   generateUploadUrl: vi.fn(),
   generateDownloadUrl: vi.fn(),
+  getObjectBuffer: vi.fn(),
   getObjectMetadata: vi.fn(),
   deleteObject: vi.fn(),
 }));
@@ -21,6 +23,8 @@ describe("file routes", () => {
   let organizationId;
 
   beforeEach(async () => {
+    getObjectBuffer.mockResolvedValue(Buffer.from("%PDF-1.7\n"));
+
     await agent.post("/api/v1/auth/register").send({
       name: "File Route Tester",
       email: "file-route-tester@example.com",

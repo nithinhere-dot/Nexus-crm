@@ -1,13 +1,12 @@
-import './App.css'
 
-function App() {
-  const [count, setCount] = useState(0)
+import { Navigate, Route, Routes } from 'react-router'
+import LoginPage from './features/auth/LoginPage'
 
+export default function App() {
   return (
-    <>
-      
-    </>
+    <Routes>
+      <Route path="/login" element={<LoginPage />} />
+      <Route path="/" element={<Navigate to="/login" replace />} />
+    </Routes>
   )
 }
-
-export default App
